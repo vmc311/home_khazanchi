@@ -1,4 +1,4 @@
-# GharMunim
+# Home Khazanchi
 
 A family's accountant: record spends by voice or text in a shared book.
 Sarvam Year-End Hackathon, "Save More Money" track.
