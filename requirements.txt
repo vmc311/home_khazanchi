@@ -1,0 +1,4 @@
+sarvamai==0.1.52
+streamlit>=1.50
+pandas
+python-dotenv
