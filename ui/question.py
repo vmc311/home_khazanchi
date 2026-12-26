@@ -17,7 +17,7 @@ def card(book: Book) -> None:
                             db.recurring(book.path), book.today, book.members)
     if q is None:
         return
-    if q.key not in {x["key"] for x in asked}:
+    if (q.key, book.today.isoformat()) not in {(x["key"], x["asked_on"]) for x in asked}:
         db.add_question(q.key, book.today, book.path)
     from ui.review import voice_button
     key = f"question-{book.path}-{q.key}-"
@@ -60,9 +60,11 @@ def own_words(book: Book, q: asker.Question, key: str) -> str:
     heard = typed.strip()
     if audio:
         data = audio.getvalue()
-        name = f"question-{hashlib.sha256(data).hexdigest()}"      # pay for one recording once
-        if name not in state and (text := sarvam_call(sarvam.transcribe, data, book=book)):
-            state[name] = text
+        name = f"{key}{hashlib.sha256(data).hexdigest()}"          # pay for one recording once
+        if name not in state:
+            text = sarvam_call(sarvam.transcribe, data, book=book)
+            if text is not None:
+                state[name] = text.strip()
         heard = state.get(name, "")
         if heard:
             st.text(f"Heard: {heard}")
@@ -77,11 +79,12 @@ def own_words(book: Book, q: asker.Question, key: str) -> str:
 
 def answer(book: Book, q: asker.Question, value: str) -> None:
     """Save the fact and close the question. The More page uses this too."""
+    # the monthly entry comes first: a second tap can stop the script at the next state change
+    note = set_monthly(book, q.subject, value == "yes") if q.kind == "repeat" else ""
     db.save_fact(q.kind, q.subject, value, book.today, book.path)
     db.close_question(q.key, "answered", value, book.path)
-    state.flash = "Thank you. I will remember this. You can change it on the More page."
-    if q.kind == "repeat" and (note := set_monthly(book, q.subject, value == "yes")):
-        state.flash = note
+    state.flash = note or (
+        "Thank you. I will remember this. You can change it on the More page.")
 
 
 def set_monthly(book: Book, subject: str, on: bool) -> str:

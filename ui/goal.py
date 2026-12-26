@@ -6,7 +6,7 @@ import streamlit as st
 from core import db, plan
 from core.ledger import rupees
 from ui import parts
-from ui.common import Book, go
+from ui.common import Book, go, plain
 
 
 def screen(book: Book) -> None:
@@ -19,7 +19,7 @@ def screen(book: Book) -> None:
     if photo := db.load_photo(book.path):
         st.image(photo, width="stretch")
     total = plan.goal_total(goal, book.moves)
-    st.subheader(goal["name"])
+    st.subheader(plain(goal["name"]))
     with st.container(key="pane-goal"):
         share = total / goal["target"]
         st.html(f"<small>Set aside</small>{parts.amount(total)}{parts.ticks(share)}"

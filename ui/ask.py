@@ -5,7 +5,7 @@ import streamlit as st
 
 from core import advisor, db, ledger, sarvam
 from ui import parts
-from ui.common import Book, go, sarvam_call
+from ui.common import Book, go, plain, sarvam_call
 
 state = st.session_state
 
@@ -122,5 +122,5 @@ def wishes(book: Book) -> None:
                 db.answer_wish(w["id"], "dropped", book.path)
                 goal = (book.profile or {}).get("goal")
                 state.flash = (f"{price} stays with you."
-                               + (f" It can go to {goal['name']}." if goal else ""))
+                               + (f" It can go to {plain(goal['name'])}." if goal else ""))
                 go("Goal" if goal else "Log")

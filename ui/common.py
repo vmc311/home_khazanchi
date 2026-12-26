@@ -100,7 +100,7 @@ def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None
     try:
         return work(*args, **kwargs)
     except Exception as exc:
-        print("Sarvam call failed:", repr(exc))        # full detail stays in the server log
+        print("Sarvam call failed:", ascii(exc))       # full detail stays in the server log
         st.error("Sarvam did not answer. Try again, or fill in the form by hand.")
     finally:
         sarvam.METER.reset(mark)

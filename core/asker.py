@@ -26,8 +26,12 @@ BIG_DAYS, BIG_AMOUNT, BIG_TIMES, BIG_OTHERS = 14, 5000, 3, 2
 KEEP_WEEKS = 3                      # of the last four finished weeks
 UNSORTED = ("Other", "Other income")
 # Money for care can sit under any category. The app stays silent about it.
-CARE = re.compile(r"\b(hospital|clinic|pharmacy|medicals?|medicines?|doctor|dr|labs?|diagnostics?"
-                  r"|therapy|dental|chemist)\b|மருத்துவ|மருந்து|ஆஸ்பத்திரி|டாக்டர்", re.IGNORECASE)
+CARE = re.compile(
+    r"\b(hospitals?|clinics?|pharmacy|pharmacies|medicals?|medicines?|doctors?|dr|labs?|scans?"
+    r"|diagnostics?|(physio|psycho)?therap(y|ist)|dental|dentists?|chemists?|nursing home|surgery"
+    r"|psychiatr\w+|psycholog\w+|counsell?(ing|or)|fertility|ivf|maternity|eye care|apollo|medplus"
+    r"|mar[ui]n?dh?u|marunthu|aa?spath?iri)\b"
+    r"|மருத்துவ|மருந்து|ஆஸ்பத்திரி|டாக்டர்", re.IGNORECASE)
 WEEKDAY_TA = ["திங்கட்கிழமை", "செவ்வாய்க்கிழமை", "புதன்கிழமை", "வியாழக்கிழமை",
               "வெள்ளிக்கிழமை", "சனிக்கிழமை", "ஞாயிற்றுக்கிழமை"]
 
@@ -314,7 +318,8 @@ def _asked_payee(entry_id: str, seen: Seen, keys: set, known: set) -> bool:
 
 def monthly_entry(subject: str, entries: pd.DataFrame, today: date) -> dict | None:
     """A recurring entry that starts next month, because this month may be paid already."""
-    df = entries[entries.kind.isin(["expense", "income"])]
+    # a refund is not the payment that comes every month
+    df = entries[entries.kind.isin(["expense", "income"]) & (entries.category != "Refund")]
     df = df[[fold(m) == fold(subject) or not m and fold(n) == fold(subject)
              for m, n in zip(df.merchant, df.note)]]
     if df.empty:

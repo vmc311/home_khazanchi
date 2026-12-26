@@ -130,7 +130,7 @@ def screen(book: Book) -> None:
 
     st.subheader("Reminder")
     moment = (book.profile or {}).get("moment")
-    st.write(f"Pick a time for: {moment.lower()}." if moment else "Pick a time each day.")
+    st.write(f"Pick a time for: {plain(moment.lower())}." if moment else "Pick a time each day.")
     daily = st.time_input("Each day", time(21, 0))
     sunday = st.time_input("Sunday review", time(19, 0))
     st.download_button("Add to my calendar",

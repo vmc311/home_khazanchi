@@ -51,8 +51,9 @@ if goto := state.pop("goto", None):
 page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
                             format_func=lambda p: f":material/{PAGES[p]}: {p}")
 page = page or state.get("last_page", "Log")          # a tap on the open tab keeps it open
-if state.get("last_page") != page:
-    theme.scroll_up(page)
+with st.container():                        # always here, so nothing below it moves and is redrawn
+    if state.get("last_page") != page:
+        theme.scroll_up(page)
 state.last_page = page
 
 if is_demo:

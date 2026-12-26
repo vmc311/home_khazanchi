@@ -69,9 +69,9 @@ so download the CSV often.
     python -m evals.run                   # scores the real models, uses credit
     python -m evals.run --only log,intent --limit 3    # a small, cheap run
     python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
-
-Each run compares its cases with the last run, and keeps the results in `evals/history/`.
     python make_demo_audio.py             # saves the demo voice for a safe demo
+
+Each evals run compares its cases with the last run, and keeps the results in `evals/history/`.
 
 ## Where things are
 

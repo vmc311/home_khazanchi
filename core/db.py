@@ -369,8 +369,9 @@ def delete_fact(fact_id: int, path: str) -> None:
 # ---- questions: one gap a day ----
 
 def add_question(key: str, day: date, path: str) -> None:
-    _run(path, "INSERT OR IGNORE INTO questions (key, asked_on) VALUES (?,?)",
-         (key, day.isoformat()))
+    """asked_on is the last day that the app showed it, so an answer brings no second one."""
+    _run(path, "INSERT INTO questions (key, asked_on) VALUES (?,?) ON CONFLICT (key) DO UPDATE "
+               "SET asked_on = excluded.asked_on WHERE status = 'open'", (key, day.isoformat()))
 
 
 def questions(path: str) -> list[dict]:

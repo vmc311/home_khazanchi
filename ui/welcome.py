@@ -30,8 +30,9 @@ def screen(book: Book) -> None:
     """Draws the talk. Saves the profile, then opens the Log page."""
     talk = state.get(name_of(book, "talk"))
     part = "first" if talk is None else next_part(talk, state[name_of(book, "skipped")])
-    if state.get(name_of(book, "part"), "first") != part:
-        theme.scroll_up(f"welcome-{part}")
+    with st.container():                    # keeps its place, as in app.py
+        if state.get(name_of(book, "part"), "first") != part:
+            theme.scroll_up(f"welcome-{part}")
     state[name_of(book, "part")] = part
     if part == "first":
         first(book)
@@ -86,14 +87,14 @@ def listen(book: Book, sound: bytes, typed: str) -> None:
             text = sarvam_call(sarvam.transcribe, sound, book=book)
             if text is not None:
                 state[key] = text.strip()
-        heard = state.get(key)
+        heard = state.get(key, typed or None)       # typed words help if hearing fails
         if heard == "":
             st.warning("I heard no words. Speak again, or type it.")
             return
     talk = sarvam_call(home.parse_home, heard, book=book) if heard else None
-    state[name_of(book, "talk")] = talk or home.HomeTalk(status="failed")
     state[name_of(book, "skipped")] = set()
     state[name_of(book, "heard")] = heard or ""
+    state[name_of(book, "talk")] = talk or home.HomeTalk(status="failed")   # last: it opens the page
     st.rerun()
 
 

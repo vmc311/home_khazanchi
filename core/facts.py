@@ -54,8 +54,9 @@ def payment_name(row) -> str:
 
 
 def once(facts: list[dict], expenses: pd.DataFrame) -> set[int]:
-    """Ids of the expenses that the family called one time."""
+    """Ids of the expenses that the family called one time. One fact hides one expense only."""
     names = {f["subject"] for f in facts if (f["kind"], f["value"]) == ("one_time", "once")}
     if not names:
         return set()
-    return {int(r.id) for r in expenses.itertuples() if payment_name(r) in names}
+    found = {payment_name(r): int(r.id) for r in expenses.itertuples()}
+    return {found[name] for name in names if name in found}
