@@ -102,8 +102,9 @@ so download the CSV often.
 
 ## Privacy and limits
 
-- Sarvam receives voice, text, bill photos, and the names of people and accounts. For an answer
-  before a purchase, it receives the item name and marks, but no amounts from the book.
+- Sarvam receives voice, text, bill photos, and the names of people and accounts.
+- When a user taps to hear something, Sarvam also receives that sentence, with its amounts.
+- Sarvam does not receive the list of entries, account balances or the last 4 digits.
 - The app never asks for a full account or card number, a PIN, an OTP, PAN or Aadhaar.
 - It gives no investment or loan advice.
 - One visit can make 60 Sarvam calls. One book can make 30 voice notes and 10 worded answers a day.
