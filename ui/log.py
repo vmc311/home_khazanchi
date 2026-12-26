@@ -7,7 +7,7 @@ import streamlit as st
 import config
 from core import daily, db, demo, ledger, review, sarvam
 from ui import ask, deals, parts, question
-from ui.common import Book, entry_fields, go, plain, sarvam_call
+from ui.common import Book, entry_fields, go, place, plain, sarvam_call
 
 state = st.session_state
 PROMISE = f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>'
@@ -143,13 +143,13 @@ def examples(book: Book) -> None:
 
 
 def screen(book: Book) -> None:
+    part = "check" if "drafts" in state else "ask" if "ask" in state else "talk"
+    with place(("talk", "check", "ask"), part):
+        {"talk": talk, "check": check, "ask": ask.screen}[part](book)
+
+
+def talk(book: Book) -> None:
     form = state.setdefault("form", 0)
-    if "drafts" in state:
-        check(book)
-        return
-    if "ask" in state:
-        ask.screen(book)
-        return
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
@@ -195,9 +195,8 @@ def screen(book: Book) -> None:
         photo = st.file_uploader("Photo of one bill", type=["jpg", "jpeg", "png"],
                                  key=f"bill{form}")
         if photo and st.button("Read this bill"):
-            with st.spinner("Sarvam reads the bill. This can take 30 seconds."):
-                result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today,
-                                     book=book)
+            result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today,
+                                 book=book)
             start_check(book, result, "", "bill", who)
 
     question.card(book)              # below the microphone, which always comes first

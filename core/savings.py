@@ -235,6 +235,20 @@ RULES = (
 )
 
 
+def _said(*items) -> dict:
+    return {"items": [{"kind": k, "name": n, "amount": a, "monthly": m} for k, n, a, m in items]}
+
+
+SOLVED = [                     # keep them different from evals/cases.py
+    ("RD la 45000 irukku, car loan 3 latcham baaki, maasam 8000 EMI",
+     _said(("Recurring deposit", "", 45000, 0), ("Vehicle loan", "", 300000, 8000))),
+    ("life insurance 10 lakh cover, chittu 30000 kattirukken, maasa maasam 2000",
+     _said(("Life insurance", "", 1000000, 0), ("Chit fund", "", 30000, 2000))),
+    ("4 pavun chain irukku", _said(("Gold", "4 pavun", 0, 0))),
+    ("Uber la 210 aachu", _said()),
+]
+
+
 @dataclass
 class Talk:
     """status: ok = things found, none = nothing said, failed = reply not readable."""
@@ -244,7 +258,7 @@ class Talk:
 
 def parse_savings(text: str) -> Talk:
     for room in (2000, 4000):            # hidden reasoning also uses up these tokens
-        raw, end = sarvam._chat([{"role": "system", "content": RULES},
+        raw, end = sarvam._chat([{"role": "system", "content": RULES}, *sarvam.shown(SOLVED),
                                  {"role": "user", "content": text}], SHAPE, "savings", room, "read")
         got = clean(raw, text)
         if end != "length" and got.status != "failed":

@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 import config
 from core import books, db, demo
 from ui import deals, entries, goal, live, log, more, review, theme, welcome
-from ui.common import DEMO, OWN, PAGES, Book, forget, go
+from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
 state = st.session_state
@@ -74,12 +74,13 @@ if is_demo:
         if st.button("Leave the demo", key="leave-demo"):
             state.view, state.live = OWN, False
             st.rerun()
-elif book.entries.empty and page == "Log":
-    st.caption(config.TAGLINE)
+else:
+    st.empty()                          # the same number of parts above the page, demo or not
 
-if state.get("live") and is_demo:
-    live.screen(book)
-    st.stop()
-
-{"Log": log, "Entries": entries, "Review": review, "Goal": goal, "Deals": deals,
- "More": more}[page].screen(book)
+SCREENS = {"Log": log, "Entries": entries, "Review": review, "Goal": goal, "Deals": deals,
+           "More": more, "Live": live}
+now_open = "Live" if state.get("live") and is_demo else page
+with place(SCREENS, now_open, "screen"):
+    if now_open == "Log" and not is_demo and book.entries.empty:
+        st.caption(config.TAGLINE)
+    SCREENS[now_open].screen(book)

@@ -50,6 +50,21 @@ RULES = (
 )
 
 
+def _said(members, language, goal="", amount=0, time=0, unit="") -> dict:
+    return {"members": members, "language": language, "goal_name": goal, "goal_amount": amount,
+            "goal_time": time, "time_unit": unit}
+
+
+SOLVED = [                     # keep them different from evals/cases.py
+    ("Naan Lakshmi, en purushan Mani. Sofa vaanganum, 24000, illa illa 28000, ettu maasathula",
+     _said(["Lakshmi", "Mani"], "Tamil", "Sofa", 28000, 8, "months")),
+    ("என் பேர் தேவி, என் மனைவி செல்வி. நகை வாங்க பதினஞ்சு லட்சம், மூணு வருஷத்துல",
+     _said(["தேவி", "செல்வி"], "Tamil", "நகை", 1500000, 3, "years")),
+    ("I am Joseph, my wife is Mary", _said(["Joseph", "Mary"], "English")),
+    ("AC vaanganum, naapathu aayiram", _said([], "Tamil", "AC", 40000)),
+]
+
+
 @dataclass
 class HomeTalk:
     """status: ok = the reply was readable, failed = ask everything by hand."""
@@ -62,7 +77,7 @@ class HomeTalk:
 
 
 def parse_home(text: str) -> HomeTalk:
-    raw, end = sarvam._chat([{"role": "system", "content": RULES},
+    raw, end = sarvam._chat([{"role": "system", "content": RULES}, *sarvam.shown(SOLVED),
                              {"role": "user", "content": text}], SHAPE, "home", 2000, "read")
     if end == "length":
         return HomeTalk(status="failed")

@@ -1,16 +1,18 @@
 """The book: every entry by day, who spent what, accounts and budgets."""
 from datetime import date
+from itertools import groupby
 
 import streamlit as st
 
 import config
 from core import db, ledger, speech
 from ui import parts
-from ui.common import Book, entry_fields, go, pair, plain
+from ui.common import Book, entry_fields, go, pair, place, plain
 from ui.log import blank
 from ui.review import voice_button
 
 state = st.session_state
+FIRST = 15                     # about this many rows at first: a slow phone needs time for each one
 
 
 def details(book: Book, r) -> tuple[str, str, str, str]:
@@ -57,11 +59,10 @@ def edit(book: Book, row: dict | None = None) -> None:
         st.rerun()
 
 
-def rows(book: Book, entries, name: str) -> None:
+def rows(book: Book, entries: list, name: str) -> None:
     """Tap a row to change it."""
     with st.container(key=f"pane-rows-{name}"):
-        clean = entries.astype(object).where(entries.notna(), None)
-        for r in clean.itertuples(index=False):
+        for r in entries:
             icon, title, amount, small = details(book, r)
             if st.button(f"**{plain(title)}** *{plain(amount)}* :small[{plain(small)}]",
                          key=f"row-{name}-{r.id}", icon=icon, width="stretch"):
@@ -141,12 +142,20 @@ def days_view(book: Book, month: str) -> None:
         st.info("Nothing matches." if words or who or account or category
                 else "No entries in this month. Say what you spent, or add one by hand.")
         return
-    for day, group in found.groupby("spent_on", sort=False):
-        spent = ledger.totals(group)["expense"]
+    clean = found.astype(object).where(found.notna(), None)      # once, not for each day
+    more = f"all-{book.path}-{month}"
+    days = list(dict.fromkeys(clean.spent_on.iloc[:FIRST]))      # whole days, so each sum is right
+    short = clean if state.get(more) else clean[clean.spent_on.isin(days)]
+    for day, group in groupby(short.itertuples(index=False), key=lambda r: r.spent_on):
+        group = list(group)
+        spent = sum(r.amount for r in group if r.kind == "expense")
         st.html(f'<div class="pair" style="padding:12px 4px 0"><strong>'
                 f"{date.fromisoformat(day):%A, %d %b}</strong>"
                 f"<b>{ledger.rupees(spent) if spent else ''}</b></div>")
         rows(book, group, day)
+    if len(short) < len(clean) and st.button(f"Show all {len(clean)} entries", width="stretch"):
+        state[more] = True
+        st.rerun()
 
 
 def who_view(book: Book, month: str) -> None:
@@ -222,7 +231,7 @@ def accounts_view(book: Book) -> None:
     have = sum(v for v in money.values() if v > 0)
     owe = -sum(v for v in money.values() if v < 0)
     with st.container(key="pane-worth"):
-        st.html(f'<small>Together, today</small><div class="split">{parts.amount(have - owe)}'
+        st.html(f'<small>Together, today</small><div class="split" style="flex-wrap:wrap">{parts.amount(have - owe)}'
                 f"{parts.facts([('You have', have), ('You owe', owe)])}</div>")
     with st.container(key="pane-rows-accounts"):
         for a in book.accounts:
@@ -284,14 +293,15 @@ def screen(book: Book) -> None:
     views = ["Days", "Who", "Accounts", "Budgets"]
     view = st.segmented_control("View", views, default="Days", key="view_entries",
                                 label_visibility="collapsed") or "Days"
-    if view == "Days":
-        days_view(book, month)
-    elif view == "Who":
-        who_view(book, month)
-    elif view == "Accounts":
-        accounts_view(book)
-    else:
-        budgets_view(book, month)
+    with place(views, view, "view"):
+        if view == "Days":
+            days_view(book, month)
+        elif view == "Who":
+            who_view(book, month)
+        elif view == "Accounts":
+            accounts_view(book)
+        else:
+            budgets_view(book, month)
     if left := book.days_to_insights:
         st.caption(f"Your review opens after {left} more logged {'day' if left == 1 else 'days'}.")
     elif st.button("See what these entries show", icon=":material/water_drop:", width="stretch"):

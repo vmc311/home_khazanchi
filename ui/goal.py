@@ -7,7 +7,7 @@ from core import db, ledger, plan
 from core import savings as sums
 from core.ledger import rupees
 from ui import draw_savings, parts, savings, theme
-from ui.common import Book, go, plain
+from ui.common import Book, go, place, plain
 
 state = st.session_state
 
@@ -22,9 +22,14 @@ def screen(book: Book) -> None:
     with st.container():                # always here, so nothing below it moves and is redrawn
         if part != before:
             theme.scroll_up(part or "Overview")
-    if not part:
-        overview(book)
-        return
+    with place(("Overview", "Goal", "Savings", "Dates"), part or "Overview", "saving"):
+        if part:
+            sub_page(book, part)
+        else:
+            overview(book)
+
+
+def sub_page(book: Book, part: str) -> None:
     if st.button("Back to overview", key="save-back", icon=":material/arrow_back:"):
         state.save_part = None
         state.pop("save-back", None)

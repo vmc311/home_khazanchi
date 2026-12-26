@@ -1,6 +1,9 @@
 """Made-up data for the demo family. Every name and amount is invented."""
 import os
+import tempfile
 from datetime import date, timedelta
+from functools import lru_cache
+from pathlib import Path
 
 from core import db, review, store
 
@@ -64,9 +67,20 @@ def rows(today: date) -> list[dict]:
 
 
 def build(path: str, today: date) -> None:
-    """Rebuild the demo from scratch, so the story always starts clean."""
-    if os.path.exists(path):
-        os.remove(path)
+    """A clean copy of the demo, so the story always starts the same."""
+    Path(path).write_bytes(_ready(today))
+
+
+@lru_cache(maxsize=2)
+def _ready(today: date) -> bytes:
+    """The demo book of this day. It is made once, and each visitor gets a copy."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "demo.db")
+        _make(path, today)
+        return Path(path).read_bytes()
+
+
+def _make(path: str, today: date) -> None:
     store.save_profile(FAMILY, path)
     bank, card, cash = (db.save_account(
         {"name": n, "kind": k, "last4": "", "holder": h, "opening": o}, path)

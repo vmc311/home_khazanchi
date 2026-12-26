@@ -248,7 +248,7 @@ def test_parse_reply_makes_one_call(monkeypatch):
     monkeypatch.setattr(sarvam, "_chat", chat)
     assert asker.parse_reply(Q, "kadan") == "loan"
     (messages, shape, room, call), = calls
-    assert room >= 1500 and call == "read" and "kadan" in messages[1]["content"]
+    assert room >= 1500 and call == "read" and "kadan" in messages[-1]["content"]
     assert shape["properties"]["value"]["enum"][-1] == ""
 
 

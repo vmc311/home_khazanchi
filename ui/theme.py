@@ -22,7 +22,7 @@ h1{font-size:1.75rem!important;font-weight:750!important;letter-spacing:-.02em;p
 h2,h3,h4{font-size:1.5rem!important;font-weight:650!important;letter-spacing:-.01em;padding:0!important}
 .stCaptionContainer,.stCaptionContainer p,small{font-size:.9375rem!important;color:var(--muted)!important;opacity:1!important}
 
-[data-testid=stDialog] h2{padding:4px 0 8px!important}
+[data-testid=stDialog] h2{padding:20px 0 8px!important}
 [data-testid=stDialog] [role=dialog]>h2,[data-testid=stDialog] header{padding-inline:24px!important}
 
 /* panes: forms, bordered boxes, expanders and the keyed boxes */
@@ -83,6 +83,13 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 .st-key-line-demo{flex-wrap:nowrap!important;justify-content:space-between}
 .st-key-line-demo .stElementContainer:first-child{flex:1 1 0;min-inline-size:0}
 .st-key-line-demo button{white-space:nowrap}
+
+/* a new page rises into place once; its container is new, so a tap inside it does not repeat this */
+[class*="st-key-screen-"],[class*="st-key-part-"],[class*="st-key-saving-"],[class*="st-key-view-"]{
+  animation:enter .24s cubic-bezier(.22,1,.36,1)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+button{transition:transform .16s cubic-bezier(.22,1,.36,1),opacity .16s!important}
+button:active:not(:disabled){transform:scale(.97)}
 
 /* messages are paper too: the words carry the meaning, not a color */
 [data-testid=stAlert] [data-testid=stAlertContainer]{background:var(--pane)!important;color:var(--ink)!important;

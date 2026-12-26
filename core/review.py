@@ -5,6 +5,7 @@ A leak is money to look at. It is not a saving until the next week is lower.
 """
 import re
 from datetime import date, timedelta
+from functools import lru_cache
 from statistics import median
 
 import pandas as pd
@@ -30,6 +31,7 @@ def review_week(today: date) -> date:
     return this if today.weekday() == 6 else this - timedelta(weeks=1)
 
 
+@lru_cache(maxsize=4096)
 def group_of(category: str, merchant: str, note: str = "") -> str | None:
     for text in (merchant or "", note or ""):
         for group, names in SHOPS.items():
@@ -79,12 +81,11 @@ def _usual(df: pd.DataFrame, monday: date, group: str | None = None) -> float | 
     weeks = _history(df, monday)
     if len(weeks) < 2:
         return None
-    totals = []
-    for w in weeks:
-        rows = in_week(df, w)
-        rows = rows[rows.group == group] if group else rows[rows.group.notna()]
-        totals.append(float(rows.amount.sum()))
-    return float(median(totals))
+    totals = dict.fromkeys(weeks, 0.0)          # one pass, because each review asks this often
+    for day, name, amount in zip(df.day, df.group, df.amount):
+        if (name == group if group else isinstance(name, str)) and (w := monday_of(day)) in totals:
+            totals[w] += amount
+    return float(median(totals.values()))
 
 
 # ---- the parts of the review ----

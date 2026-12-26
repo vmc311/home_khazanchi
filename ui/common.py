@@ -69,6 +69,21 @@ class Book:
         return review.days_to_insights(self.expenses, self.quiet)
 
 
+def place(names, now: str, kind: str = "part"):
+    """A container that belongs to one page only.
+
+    Streamlit swaps elements by position, so the cards of the old page would stay between the
+    new ones until the script ends. Here each page has its own position, and the old page is
+    cleared first."""
+    found = None
+    for name in names:
+        if name == now:
+            found = st.container(key=f"{kind}-{name}")
+        else:
+            st.empty()
+    return found
+
+
 def go(page: str) -> None:
     """Open another page. The tab bar reads this before it is drawn."""
     st.session_state.goto = page
@@ -79,6 +94,12 @@ def forget() -> None:
     """Clear everything that belongs to one book."""
     for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month", "found", "found_note", "opened"):
         st.session_state.pop(key, None)
+
+
+WAIT = {"transcribe": "Hearing your words...", "speak": "Getting the voice ready...",
+        "word_answer": "Finding the right words...", "read_bill": "Reading the bill. This can take 30 seconds.",
+        "parse_expenses": "Reading what you said...", "parse_home": "Reading what you said...",
+        "parse_savings": "Reading what you said...", "parse_reply": "Reading what you said..."}
 
 
 def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None, **kwargs):
@@ -101,7 +122,8 @@ def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None
     lines: list = []
     mark = sarvam.METER.set(lines)
     try:
-        return work(*args, **kwargs)
+        with st.spinner(WAIT.get(getattr(work, "__name__", ""), "One moment...")):
+            return work(*args, **kwargs)
     except Exception as exc:
         print("Sarvam call failed:", ascii(exc))       # full detail stays in the server log
         st.error("Sarvam did not answer. Try again, or fill in the form by hand.")
