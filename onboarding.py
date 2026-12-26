@@ -44,7 +44,8 @@ def form(path: str, profile: dict | None) -> None:
     if not members:
         st.error("Add at least one name.")
         return
-    if target <= saved:
+    wants_goal = target > 0 or bool(goal)
+    if wants_goal and target <= saved:
         st.error("The amount you need must be more than the amount you saved.")
         return
     if photo:
@@ -56,8 +57,9 @@ def form(path: str, profile: dict | None) -> None:
     store.save_profile({
         **p, "space": space.strip() or config.SPACE_NAME, "members": members, "cut": cut,
         "moment": moment.strip(),
-        "goal": {"name": name.strip() or "Our goal", "target": target, "saved": saved,
-                 "months": int(months)},
+        # a family can change its names before it chooses a goal
+        **({"goal": {"name": name.strip() or "Our goal", "target": target, "saved": saved,
+                     "months": int(months)}} if wants_goal else {}),
     }, path)
     st.session_state.flash = "Setup is saved."
     st.rerun()

@@ -9,6 +9,8 @@ Speak or type -> check -> entries -> Sunday review -> one step for next week
 
 ## What it does
 
+- Starts with a short talk: who the family is and what it saves for. Each part can be skipped.
+- Asks one question a day at most, when an entry is not clear, and keeps the answer as a fact
 - Reads several expenses from one mixed Tamil and English sentence
 - Shows every entry for a check before it saves, then opens the entries page
 - Keeps expenses, income and transfers by day, with search, filters, edit, delete and undo
@@ -65,7 +67,10 @@ so download the CSV often.
     python -m pip install -r requirements-dev.txt
     python -m pytest                      # no key needed, no credit used
     python -m evals.run                   # scores the real models, uses credit
+    python -m evals.run --only log,intent --limit 3    # a small, cheap run
     python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
+
+Each run compares its cases with the last run, and keeps the results in `evals/history/`.
     python make_demo_audio.py             # saves the demo voice for a safe demo
 
 ## Where things are
@@ -75,6 +80,8 @@ so download the CSV often.
 | `app.py`, `ui/`, `onboarding.py` | Screens and glass style (see `DESIGN.md`) |
 | `config.py` | Names, shops, groups, voice and speech mode |
 | `core/advisor.py` | Ask before you buy: facts, fixed replies and the wording check |
+| `core/home.py`, `ui/welcome.py` | The first talk with a new family |
+| `core/asker.py`, `core/facts.py` | The daily question, and what the family told us |
 | `core/daily.py` | The evening line |
 | `evals/` | Test sentences with known answers, and the scorer |
 | `core/ledger.py` | Balances, totals and search |
