@@ -1,15 +1,16 @@
 """The Sunday review. It opens only when the book has enough entries."""
 import hashlib
+import itertools
 from datetime import timedelta
 from pathlib import Path
 
 import streamlit as st
 
 import config
-from core import db, ledger, review, sarvam, speech
+from core import db, ledger, plan, review, sarvam, speech
 from core import facts as told
-from ui import deals, parts
-from ui.common import Book, go, pair, plain, sarvam_call
+from ui import deals, draw_review, parts
+from ui.common import Book, go, plain, sarvam_call
 
 state = st.session_state
 DEMO_AUDIO = Path(__file__).parent.parent / "assets" / "audio"
@@ -73,37 +74,49 @@ def screen(book: Book) -> None:
     elif facts["partial"]:
         st.caption(f"This review is partial. You logged {facts['days']} of 7 days.")
     script = speech.review_script(facts)
-    with st.container(key="pane-win"):
-        st.markdown(f"### {speech.win_text(facts['win'])}")
-        if facts["last_step"] and not running:
-            st.write(speech.last_step_text(facts["last_step"]))
+    with st.container(key="pane-hear"):
+        st.html(f'<div class="pair"><span>Spent in total this week{" so far" if running else ""}</span>'
+                f"<b>{ledger.rupees(facts['total'])}</b></div>")
         if not running:
             voice_button("Listen in Tamil", script, "hear_review", book)
+            st.caption("The numbered cards follow the voice.")
 
-    weeks_seen = review.last_weeks(review.tag(book.expenses), week)
-    if len(weeks_seen) > 1:
-        st.subheader("Week by week")
-        with st.container(key="pane-coins"):
-            st.html(parts.coins([(f"{w:%d %b}", v) for w, v in weeks_seen]))
-            st.caption("Delivery, cabs, eating out, shopping and fun. Gold is this review.")
+    # the cards have the order of speech.review_script. A running week has no voice.
+    place = itertools.count(1)
+
+    def number() -> int | None:
+        return None if running else next(place)
+
+    goal = (book.profile or {}).get("goal")
+    with st.container(key="pane-win"):
+        st.html(draw_review.win(facts["win"], number(), goal and goal.get("target") and (
+            plan.goal_total(goal, book.moves), goal["target"])))
+    if (last := facts["last_step"]) and not running:
+        with st.container(key="pane-last"):
+            # the voice says nothing about a step that it cannot check
+            st.html(draw_review.last_step(last, None if last["status"] == "unknown" else number()))
 
     st.subheader("Where money leaked")
-    with st.container(key="pane-leaks"):
-        if not facts["leaks"]:
-            st.write("No large leak this week.")
-        st.html("".join(pair(f"💧 {x['group']}", x["amount"], speech.leak_text(x))
-                        for x in facts["leaks"]) or "<span></span>")
-        if facts["once"]:
-            st.caption(f"{plain(ledger.rupees(facts['once']))} is not in this list. "
-                       "You told me that it was one time.")
-        if keep := [x["group"].lower() for x in facts["leaks"] if x["group"] in facts["kept"]]:
-            st.caption(f"You want to keep {' and '.join(keep)}, so I offer no step for it.")
+    if not facts["leaks"]:
+        with st.container(key="pane-leaks"):
+            st.html(draw_review.head("No large leak this week.", number()))
+    largest = max((max(x["week"], x["usual"] or 0) for x in facts["leaks"]), default=0)
+    for i, x in enumerate(facts["leaks"]):
+        with st.container(key=f"pane-leak-{i}"):
+            st.html(draw_review.leak(x, largest, number()))
+    if facts["once"]:
+        st.caption(f"{plain(ledger.rupees(facts['once']))} is not in this list. "
+                   "You told me that it was one time.")
+    if keep := [x["group"].lower() for x in facts["leaks"] if x["group"] in facts["kept"]]:
+        st.caption(f"You want to keep {' and '.join(keep)}, so I offer no step for it.")
 
     if choices and not running:
-        st.subheader("One step for next week")
         with st.container(key="pane-step"):
+            st.html(draw_review.head("One step for next week", number()))
             pick = st.radio("Choose together", choices, format_func=speech.step_text,
                             index=choices.index(facts["step"]))
+            st.html(draw_review.step(next(x["orders"] for x in facts["leaks"]
+                                          if x["group"] == pick["group"])))
             if st.button("Keep this step", type="primary", width="stretch"):
                 facts["step"] = pick
                 db.save_review(week, facts, speech.review_script(facts), book.path)
@@ -117,8 +130,14 @@ def screen(book: Book) -> None:
                     " for what you already pay</div>"
                     "<small>The app gets no commission.</small>")
             if st.button("See the deals", width="stretch"):
-                state.goto_save = "Deals"
-                go("Goal")
+                go("Deals")
+
+    weeks_seen = review.last_weeks(review.tag(book.expenses), week)
+    if len(weeks_seen) > 1:
+        st.subheader("Week by week")
+        with st.container(key="pane-coins"):
+            st.html(parts.coins([(f"{w:%d %b}", v) for w, v in weeks_seen]))
+            st.caption("Delivery, cabs, eating out, shopping and fun. Gold is this review.")
 
     if facts["range"]:
         low, high = facts["range"]["low"], facts["range"]["high"]

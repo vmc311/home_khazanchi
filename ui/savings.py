@@ -5,7 +5,7 @@ from datetime import date
 import streamlit as st
 
 from core import db, ledger, sarvam, savings
-from ui import parts
+from ui import draw_savings, parts
 from ui.common import Book, plain, sarvam_call
 
 state = st.session_state
@@ -170,47 +170,49 @@ def rows(book: Book, holdings: list[dict]) -> None:
                     edit(book, h)
 
 
+def picture_of(book: Book, holdings: list[dict]) -> savings.Picture:
+    return savings.picture(holdings, book.accounts, ledger.balances(book.entries, book.accounts))
+
+
+def headline(pic: savings.Picture) -> tuple[str, tuple[float, float]]:
+    """What is left needs both sides. With one side only, show that side."""
+    if not pic.owe[1]:
+        return "We own", pic.own
+    if not pic.own[1]:
+        return "We owe", pic.owe
+    return "What stays after all loans", pic.left
+
+
 def screen(book: Book) -> None:
     from ui.review import voice_button
     if state.get("found"):
         check(book)
         return
     holdings = db.holdings(book.path)
-    pic = savings.picture(holdings, book.accounts, ledger.balances(book.entries, book.accounts))
-    if pic.parts or pic.owe[1]:
+    pic = picture_of(book, holdings)
+    known = bool(pic.parts or pic.owe[1])
+    if known:
+        st.subheader("What we own and owe")
         with st.container(key="pane-wealth"):
-            low, high = pic.left
-            big = (parts.amount(low) if pic.exact else
-                   f'<div class="mid">{parts.escape(between(low, high))}</div>')
-            st.html(f"<small>What stays after all loans</small>{big}"
-                    f'<div class="pair" style="padding-block-start:14px"><span>We own</span>'
-                    f"<b>{between(*pic.own)}</b></div>"
-                    f'<div class="pair" style="padding-block:8px"><span>We owe</span>'
-                    f"<b>{between(*pic.owe)}</b></div>"
+            label, (low, high) = headline(pic)
+            big = (parts.amount(low) if low == high else
+                   f'<div class="mid">{draw_savings.between(low, high)}</div>')
+            st.html(f'<small>{label}</small>{big}<div style="padding-block-start:14px">'
+                    f"{draw_savings.own_and_owe(pic)}</div>"
                     + parts.points(savings.facts(
                         pic, holdings, savings.needs_each_month(book.expenses, book.today),
                         book.today)))
             voice_button("Hear it in Tamil", savings.script(pic), "hear_wealth", book)
-        add(book)
         if pic.parts:
             st.subheader("Where it is")
-            whole = sum(p[1] + p[2] for p in pic.parts)
             with st.container(key="pane-where"):
-                st.html("".join(
-                    f'<div style="padding-block:8px"><div class="pair"><span>{parts.escape(n)}</span>'
-                    f"<b>{between(lo, hi)}</b></div>{parts.ticks((lo + hi) / whole, small=True)}"
-                    f"<small>{(lo + hi) / whole:.0%} of what you own</small></div>"
-                    for n, lo, hi in pic.parts))
+                st.html(draw_savings.places(pic.parts))
                 st.caption("Bank, cash and card amounts come from your accounts in Entries.")
     else:
         st.info("Add one thing, such as a fixed deposit. A range is enough. "
                 "Your bank balances come from Entries, so do not add them here.")
         add(book)
     rows(book, holdings)
+    if known:
+        add(book)                           # the picture comes first, then adding to it
     st.caption("The app shows facts. It does not say where to invest or which loan to take.")
-
-
-def between(low: float, high: float) -> str:
-    return ledger.rupees(round(low)) if low == high else (
-        f"{savings.short(low) if low >= 0 else '−' + savings.short(-low)} to "
-        f"{savings.short(high) if high >= 0 else '−' + savings.short(-high)}")

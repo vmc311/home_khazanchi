@@ -12,7 +12,7 @@ toolbarMode = "minimal"
 [theme]
 font = "'Anek Tamil Variable', 'Noto Sans Tamil', sans-serif"
 headingFont = "'Anek Tamil Variable', 'Noto Sans Tamil', sans-serif"
-baseFontSize = 18
+baseFontSize = 16
 buttonRadius = "full"
 baseRadius = "20px"
 

@@ -25,7 +25,7 @@ def section(book: Book) -> None:
                              key=f"facts-{f['id']}", width="stretch"):
                     change(book, f)
     else:
-        st.write("Nothing yet. I ask one short question a day on the Log page.")
+        st.write("Nothing yet. I ask one short question a day on the Talk page.")
     if old := unanswered(book, known):
         if st.button("Answer an earlier question", icon=":material/history:", width="stretch"):
             earlier(book, old)

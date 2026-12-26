@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import entries, goal, live, log, more, review, theme, welcome
-from ui.common import PAGES, Book, forget
+from ui import deals, entries, goal, live, log, more, review, theme, welcome
+from ui.common import DEMO, OWN, PAGES, Book, forget, go
 
 load_dotenv()
 state = st.session_state
@@ -22,17 +22,14 @@ if not books.valid_token(token):
     token = books.new_token()
     st.query_params["book"] = token
 
-st.title(config.APP_NAME)
-view = st.segmented_control("Book", ["My book", "Demo family"], default="My book",
-                            key="view", label_visibility="collapsed") or "My book"
-is_demo = view == "Demo family"
+is_demo = state.setdefault("view", OWN) == DEMO
 path = books.path_for(token, is_demo)
 if is_demo and not Path(path).exists():
     demo.build(path, today)
 if state.get("open_path") != path:          # leave nothing behind from the other book
     forget()
     state.open_path = path
-    state.goto = "Entries" if is_demo else "Log"
+    state.goto = "Log"
 
 if state.get("ran") != (path, today):       # rent, EMIs and other entries that are due
     if added := db.run_recurring(today, path):
@@ -43,31 +40,46 @@ if message := state.pop("flash", None):
 
 book = Book(path, token, today, is_demo, now.hour)
 if welcome.needed(book):                    # a new family starts with a talk, without tabs
+    st.title(config.APP_NAME)
     welcome.screen(book)
     st.stop()
 
 if goto := state.pop("goto", None):
-    state.page = goto
+    state.page = goto if goto in PAGES else None      # More is behind the icon, not in the bar
+    state.last_page, before = goto, state.get("last_page")
+else:
+    before = state.get("last_page")
+
+with st.container(key="line-top"):
+    name, icon = st.columns([1, 0.16], vertical_alignment="center")
+    name.title(config.APP_NAME)
+    if icon.button("Your home", icon=":material/account_circle:", key="profile",
+                   help="Your home: names, goal, reminders and settings"):
+        state.live = False
+        go("Log" if state.last_page == "More" else "More")
+
 page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
-                            format_func=lambda p: f":material/{PAGES[p]}: "
-                                                  f"{'Save' if p == 'Goal' else p}")
+                            format_func=lambda p: f":material/{PAGES[p][0]}: {PAGES[p][1]}")
 page = page or state.get("last_page", "Log")          # a tap on the open tab keeps it open
 with st.container():                        # always here, so nothing below it moves and is redrawn
-    if state.get("last_page") != page:
+    if before != page:
         theme.scroll_up(page)
+        if not goto:                    # a tap on another tab closes the live scenarios
+            state.live = False
 state.last_page = page
 
 if is_demo:
-    st.caption("Demo book. Every name and amount is made up.")
+    with st.container(key="line-demo", horizontal=True, vertical_alignment="center"):
+        st.caption("Demo family. Every name and amount is made up.")
+        if st.button("Leave the demo", key="leave-demo"):
+            state.view, state.live = OWN, False
+            st.rerun()
 elif book.entries.empty and page == "Log":
     st.caption(config.TAGLINE)
 
 if state.get("live") and is_demo:
     live.screen(book)
     st.stop()
-if is_demo and page == "Log" and st.button("See live scenarios", icon=":material/bolt:",
-                                           width="stretch"):
-    state.live = True
-    st.rerun()
 
-{"Log": log, "Entries": entries, "Review": review, "Goal": goal, "More": more}[page].screen(book)
+{"Log": log, "Entries": entries, "Review": review, "Goal": goal, "Deals": deals,
+ "More": more}[page].screen(book)

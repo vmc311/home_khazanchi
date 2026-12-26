@@ -118,10 +118,11 @@ def win(df: pd.DataFrame, monday: date, days: int, set_aside: float = 0) -> dict
             usual = _usual(df, monday, group)
             now = float(week[week.group == group].amount.sum())
             if usual and usual - now >= max(MIN_GAP, MIN_SHARE * usual):
-                falls.append((usual - now, group))
+                falls.append((usual - now, group, now, usual))
     if falls:
-        amount, group = max(falls)
-        return {"kind": "down", "group": group, "amount": round(amount)}
+        amount, group, now, usual = max(falls)
+        return {"kind": "down", "group": group, "amount": round(amount),
+                "now": round(now), "usual": round(usual)}
     if set_aside > 0:
         return {"kind": "goal", "amount": round(set_aside)}
     return {"kind": "days", "days": days}

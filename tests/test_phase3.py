@@ -180,6 +180,8 @@ def test_an_older_book_gets_the_new_tables(book):
 # ---- screens ----
 
 def part(at, name):
+    if name == "Deals":
+        return show(at, "Deals")
     at.session_state["goto_save"] = name
     return show(at, "Goal")
 

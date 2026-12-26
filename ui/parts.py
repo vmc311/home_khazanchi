@@ -48,6 +48,7 @@ CSS = """
 .coins img{inline-size:min(100%,58px);block-size:auto;overflow:visible}
 .coins b{font-size:1rem;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .coins small{white-space:nowrap}.coins .now small{color:var(--ink)!important;font-weight:650}
+@media (max-width:360px){.coins b{font-size:.875rem}}
 .points{list-style:none!important;margin:14px 0 0!important;padding:0!important}
 .points li{padding:10px 0;border-block-start:1px solid var(--line);line-height:1.4;margin:0!important;font-size:1.125rem}
 .done{display:grid;justify-items:center;text-align:center;gap:4px;padding-block:10px}

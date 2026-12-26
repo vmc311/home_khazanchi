@@ -25,12 +25,13 @@ The tests use stand-ins for Sarvam. They prove the code, not the quality of the 
 
 **Know the family**
 
+- One first screen: start our book, or see a demo family. It comes once.
 - A short first talk: names, one goal, the amount and the time. The family can skip each part.
 - One question a day at most, when an entry is not clear. It never asks about a health payment that
   it recognises.
-- "What you told me" in More shows each saved fact. The family can change or delete it.
+- "What you told me", behind the icon at the top, shows each saved fact. The family can change or delete it.
 
-**Log**
+**Talk**
 
 - Several expenses from one mixed sentence, a typed line or a bill photo
 - A check screen before each save, then the entries page
@@ -47,16 +48,21 @@ The tests use stand-ins for Sarvam. They prove the code, not the quality of the 
 - Ask before you buy: up to three facts from the book, and no verdict. It never slows down a need.
 - Evening line: one fact about the day, after 6 PM
 - Sunday review: one win, up to three leaks and one step. It opens after four logged days, and it
-  checks last week's step.
+  checks last week's step. Numbered cards show each fact in the order of the voice.
 - A delivery nudge, once a week at most, on the 5th delivery order in 7 days
 
-**Save**
+**Savings**
 
+- An overview first. The goal, and what the family owns and owes, each open their own page.
 - Goal: one goal with a photo, and what the family sets aside
-- Savings: what the family owns, owes and insures. One sentence fills several lines. Each amount
+- Own and owe: what the family owns, owes and insures. One sentence fills several lines. Each amount
   can be exact or a range. Bank and card balances come from Entries.
 - Up to three facts, such as "Your bank and cash money covers about 3.3 months of your usual needs"
-- Deals: only for things that the family already pays for. Python compares each price with the
+
+**Deals**
+
+- A card on the Talk page shows the family's own number. It appears only when a deal matches.
+- Only for things that the family already pays for. Python compares each price with the
   entries, and also says when a deal does not pay.
 - "Prepare it" shows the steps and opens the company's site. The family does the last step.
 - After "I did it", the app warns the family if the old monthly payment comes again.
@@ -96,7 +102,7 @@ The app updates your book file by itself and keeps your rows. Copy `expenses.db`
 
 ## See it live
 
-Open the app, choose **Demo family**, then **Log**, then **See live scenarios**. Each scenario
+Open the app, choose **See a demo family**, then **See live scenarios** at the end of the Talk page. Each scenario
 calls Sarvam at that moment. It shows what Sarvam heard and understood, the check, the time and
 the cost. The demo family is made up.
 
@@ -121,7 +127,7 @@ so download the CSV often.
 - It gets no commission for a deal, and it sends no data to those companies.
 - When a family says its savings aloud, Sarvam receives those amounts. Typed forms stay in the book.
 - One visit can make 60 Sarvam calls. One book can make 30 voice notes and 10 worded answers a day.
-- More shows the Sarvam use of the month, as an estimate from list prices.
+- The page behind the icon at the top shows the Sarvam use of the month, as an estimate from list prices.
 
 Known faults:
 
@@ -184,7 +190,8 @@ Each evals run compares its cases with the last run, and keeps the results in
 
 - Checked deals: six deals, compared with the family's own payments
 - Savings page: savings, loans and insurance by voice or by hand
-- The Goal tab is now Save, with Goal, Savings and Deals
+- New tabs: Talk, Entries, Review, Savings and Deals. More is now the icon at the top.
+- Insight cards in the review, an overview and charts in Savings, and smaller text
 - First talk with a new family, saved facts and one question a day
 - Ask before you buy, a wish list, the evening line and the cost meter
 - Live scenarios with "Run all", and 197 eval cases

@@ -3,6 +3,7 @@
 A Tamil speaker must check the sentences in this file. The numbers are written
 as Tamil words, so the voice cannot misread digits.
 """
+from core.ledger import rupees
 
 ONES = ["", "ஒன்று", "இரண்டு", "மூன்று", "நான்கு", "ஐந்து", "ஆறு", "ஏழு", "எட்டு", "ஒன்பது",
         "பத்து", "பதினொன்று", "பன்னிரண்டு", "பதிமூன்று", "பதினான்கு", "பதினைந்து",
@@ -68,9 +69,9 @@ CATEGORY_TA = {
 
 def win_text(win: dict) -> str:
     if win["kind"] == "down":
-        return f"{win['group']} was ₹{win['amount']:,} lower than usual."
+        return f"{win['group']} was {rupees(win['amount'])} lower than usual."
     if win["kind"] == "goal":
-        return f"You set aside ₹{win['amount']:,} for your goal."
+        return f"You set aside {rupees(win['amount'])} for your goal."
     if win["days"] == 0:
         return "A new week starts now. One sentence is enough."
     return f"You logged {win['days']} of 7 days."
@@ -78,18 +79,20 @@ def win_text(win: dict) -> str:
 
 def leak_text(leak: dict) -> str:
     if leak["reason"] == "over usual":
-        text = f"₹{leak['amount']:,} more than your usual ₹{leak['usual']:,}"
+        text = f"{rupees(leak['amount'])} more than your usual {rupees(leak['usual'])}"
     else:
-        text = f"{leak['orders']} times. All but the largest one add up to ₹{leak['amount']:,}"
-    return text + (f". Delivery fees you told me: ₹{leak['fees']:,}" if leak["fees"] else "")
+        largest = leak["week"] - leak["amount"]
+        text = (f"{leak['orders']} times, {rupees(leak['week'])} in all. Without the largest one "
+                f"({rupees(largest)}), the others add up to {rupees(leak['amount'])}")
+    return text + (f". Delivery fees you told me: {rupees(leak['fees'])}" if leak["fees"] else "") + "."
 
 
 def step_text(step: dict) -> str:
-    return f"{step['group']}: one time less. That is about ₹{step['value']:,}."
+    return f"{step['group']}: one time less. That is about {rupees(step['value'])}."
 
 
 def last_step_text(result: dict) -> str:
-    spent = f"{result['group']} went from ₹{result['before']:,} to ₹{result['after']:,}"
+    spent = f"{result['group']} went from {rupees(result['before'])} to {rupees(result['after'])}"
     if result["status"] == "lower":
         return f"Your step worked. {spent}."
     if result["status"] == "same":

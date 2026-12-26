@@ -146,6 +146,56 @@ def facts(pic: Picture, holdings: list[dict], needs: float | None, today: date) 
     return out[:3]
 
 
+def share(parts: list[tuple[str, float, float]], i: int) -> tuple[float, float]:
+    """The lowest and the highest share that one part can have, because amounts can be ranges."""
+    _, low, high = parts[i]
+    rest_low = sum(p[1] for n, p in enumerate(parts) if n != i)
+    rest_high = sum(p[2] for n, p in enumerate(parts) if n != i)
+    if not rest_high:
+        return 1, 1
+    return low / (low + rest_high), high / (high + rest_low)
+
+
+def months_covered(pic: Picture, needs: float | None) -> float | None:
+    """How long the bank and cash money lasts. None if the book does not know."""
+    return pic.ready / needs if needs and pic.ready else None
+
+
+@dataclass
+class Dated:
+    """One date to watch: something matures, a loan ends, or insurance must be renewed."""
+    day: date
+    left: int                    # days from today, below zero if the date has passed
+    name: str
+    kind: str
+    side: str
+    low: float
+    high: float
+
+    @property
+    def words(self) -> str:
+        n = abs(self.left)
+        far = ("today" if not n else "tomorrow" if n == 1 and self.left > 0 else
+               f"{n} {'day' if n == 1 else 'days'}" if n <= 90 else
+               f"about {round(n / 30.44)} months" if n < 730 else f"about {round(n / 365.25)} years")
+        if self.left < 0:
+            return f"had its date {far} ago"
+        verb = {"own": "matures", "owe": "ends", "cover": "must be renewed"}[self.side]
+        return f"{verb} {far if n < 2 else 'in ' + far}"
+
+
+def dates(holdings: list[dict], today: date) -> tuple[list[Dated], list[Dated]]:
+    """The dates that have passed, then the dates to come. Each list has the first date first."""
+    out = []
+    for h in holdings:
+        if h.get("ends_on") and h["kind"] in SIDE_OF:
+            day = date.fromisoformat(h["ends_on"])
+            out.append(Dated(day, (day - today).days, h["name"] or h["kind"], h["kind"],
+                             SIDE_OF[h["kind"]], h["low"], h["high"]))
+    out.sort(key=lambda d: d.day)
+    return [d for d in out if d.left < 0], [d for d in out if d.left >= 0]
+
+
 def script(pic: Picture) -> str:
     """A Tamil speaker must check these sentences."""
     def say(pair):

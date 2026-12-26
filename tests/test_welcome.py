@@ -106,10 +106,26 @@ def test_missing_order_and_half_goal():
 # ---- the screens ----
 
 @pytest.fixture
-def new():
+def fresh():
+    """The very first screen."""
     at = AppTest.from_file("../app.py", default_timeout=30)
     at.query_params["book"] = books.new_token()
     return ran(at)
+
+
+@pytest.fixture
+def new(fresh):
+    """The talk, after the first screen."""
+    return press(fresh, "Start our book")
+
+
+def visit_again(at):
+    """The same book link in a new visit."""
+    again = AppTest.from_file("../app.py", default_timeout=30)
+    again.query_params["book"] = at.session_state["open_path"][-29:-7]      # the token
+    ran(again)
+    assert path(again) == path(at)
+    return again
 
 
 def ran(at):
@@ -124,6 +140,10 @@ def path(at):
 
 def landing(at):
     return "Tell me about your home" in words(at)
+
+
+def choices(at):
+    return "Start our book" in [b.label for b in at.button]
 
 
 def tell(at, monkeypatch, **reply):
@@ -237,15 +257,45 @@ def test_names_are_only_text(new, monkeypatch):
     assert "&lt;b&gt;School&lt;/b&gt;" in words(new)
 
 
-def test_skip_is_for_this_visit(new):
-    press(new, "Log an expense first")
-    assert "keeps count" in words(new) and "only key" in new.toast[0].value
-    assert store.load_profile(path(new)) is None
-    ran(new)
-    assert not landing(new)
-    again = AppTest.from_file("../app.py", default_timeout=30)
-    again.query_params["book"] = new.query_params["book"][0]
-    assert landing(ran(again))
+def test_first_screen_has_two_ways_in(fresh):
+    text = words(fresh)
+    assert choices(fresh) and not landing(fresh) and "Sunday" in text and "deals" in text
+    assert not fresh.text_input and "Demo family" not in text
+    primary = [b.label for b in fresh.button if b.proto.type == "primary"]
+    assert primary == ["Start our book"]
+    press(fresh, "Start our book")
+    assert landing(fresh) and not choices(fresh)
+    assert choices(visit_again(fresh))                  # not finished, so it is still a first visit
+
+
+def test_look_at_the_demo_and_come_back(fresh):
+    press(fresh, "See a demo family")
+    assert not choices(fresh) and fresh.session_state["page"] == "Log"
+    press(fresh, "Leave the demo")
+    assert choices(fresh)
+
+
+@pytest.mark.parametrize("talk", [False, True])
+def test_a_skip_is_remembered(fresh, talk):
+    if talk:
+        press(fresh, "Start our book")
+    press(fresh, "Log an expense first")
+    assert "keeps count" in words(fresh) and "only key" in fresh.toast[0].value
+    assert store.load_profile(path(fresh)) is None
+    again = visit_again(fresh)
+    assert not landing(again) and not choices(again)
+    for page in ("Goal", "Deals", "Entries", "Review", "More"):
+        show(again, page)
+    field(again.text_input, "Name this book").set_value("Our nest")
+    press(again, "Save")
+    assert store.load_profile(path(again))["space"] == "Our nest"
+    assert not choices(visit_again(again))
+
+
+def test_a_skip_is_remembered_for_years(fresh):
+    press(fresh, "Log an expense first")
+    db._run(path(fresh), "UPDATE nudges SET fired_on = '2020-01-01'")
+    assert not choices(visit_again(fresh))
 
 
 def test_not_in_the_demo_or_in_a_used_book(new):
@@ -262,6 +312,7 @@ def test_local_book(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCAL_MODE", "1")
     monkeypatch.setattr(books, "LOCAL_PATH", str(tmp_path / "home.db"))
     at = ran(AppTest.from_file("../app.py", default_timeout=30))
+    press(at, "Start our book")
     assert landing(at)
     tell(at, monkeypatch, **FULL)
     assert "only key" not in words(at)

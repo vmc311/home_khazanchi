@@ -57,12 +57,12 @@ typography:
     letterSpacing: -0.01em
   body:
     fontFamily: Anek Tamil Variable
-    fontSize: 1.125rem
+    fontSize: 1rem
     fontWeight: 450
     lineHeight: 1.5
   body-strong:
     fontFamily: Anek Tamil Variable
-    fontSize: 1.125rem
+    fontSize: 1rem
     fontWeight: 650
     lineHeight: 1.5
   small:
@@ -78,7 +78,7 @@ typography:
     letterSpacing: 0em
   tamil-body:
     fontFamily: Anek Tamil Variable
-    fontSize: 1.125rem
+    fontSize: 1rem
     fontWeight: 450
     lineHeight: 1.75
     letterSpacing: 0em
@@ -237,10 +237,10 @@ There are three body sizes. The amount and the wordmark sit outside this limit.
 
 | Role | Size | Weight | Use |
 | --- | --- | --- | --- |
-| `display-amount` | 56px, fluid | 700 | One amount on a screen |
+| `display-amount` | 44 to 60px, fluid | 700 | One amount on a screen |
 | `wordmark` | 28px | 750 | The app name |
 | `heading` | 24px | 650 | Start of a section |
-| `body` | 18px | 450 or 650 | Sentences, buttons, list rows |
+| `body` | 16px | 450 or 650 | Sentences, buttons, list rows |
 | `small` | 15px | 500 | Dates, notes, tab labels |
 
 - Scale the amount with `clamp(2.75rem, 2rem + 4vw, 4.5rem)`. Never use `vw` alone, because then the text does not grow with the user's setting.
@@ -269,7 +269,8 @@ The layout is one column of white paper on grey. Space groups things. Boxes do n
 - Every target is at least 48px. Use larger padding for `(pointer: coarse)`.
 - Use logical properties such as `margin-inline` and `padding-block`.
 - Wide tables scroll inside their own box. The page never scrolls sideways.
-- All five tabs stay visible: Log, Entries, Review, Goal, More. Do not hide navigation behind a menu button.
+- All five tabs stay visible: Talk, Entries, Review, Savings, Deals. The round icon at the top opens the family's own page, because a family needs it only now and then.
+- The page fades out behind the tab bar, so no half line shows above or below it.
 
 ## Elevation & Depth
 
@@ -329,7 +330,9 @@ Things move only when something changes. Nothing loops while the person reads.
 - **Saved.** The category icon with a green check, the amount, then Undo and Log another.
 - **Answer before a purchase.** Item, price, up to three facts, then the choices. All choices look equal. A dark "Buy it" button would push the family.
 - **Leak row.** Drop, name, amount and reason. Three rows at most.
-- **Tab bar.** Glass capsule with five tabs: Log, Entries, Review, Goal, More.
+- **Tab bar.** Glass capsule with five tabs: Talk, Entries, Review, Savings, Deals.
+- **Insight card.** A number, one fact, and two bars on one scale: this week and usual. The cards follow the order of the voice.
+- **Deal card on the Talk page.** The family's own number, and one button. It appears only when a deal really matches.
 - **Buttons.** One dark button in a section. Other buttons are white paper.
 - **Inputs.** The label sits above the field and stays visible.
 - **Focus ring.** 3px in ink, with a 2px gap, on `:focus-visible`.

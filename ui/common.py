@@ -12,8 +12,11 @@ import config
 from core import db, ledger, review, sarvam, store
 from ui import parts
 
-PAGES = {"Log": "mic", "Entries": "receipt_long", "Review": "water_drop", "Goal": "savings",
-         "More": "tune"}
+# The tab bar: page, then icon and label. The page "More" opens from the icon at the top.
+PAGES = {"Log": ("mic", "Talk"), "Entries": ("receipt_long", "Entries"),
+         "Review": ("water_drop", "Review"), "Goal": ("savings", "Savings"),
+         "Deals": ("sell", "Deals")}
+OWN, DEMO = "My book", "Demo family"        # the two values of state.view
 
 
 @dataclass

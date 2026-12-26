@@ -5,11 +5,21 @@ from datetime import timedelta
 import streamlit as st
 
 import config
-from core import daily, db, ledger, review, sarvam
-from ui import ask, parts, question
+from core import daily, db, demo, ledger, review, sarvam
+from ui import ask, deals, parts, question
 from ui.common import Book, entry_fields, go, plain, sarvam_call
 
 state = st.session_state
+PROMISE = f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>'
+# one line that slides on a phone, so that the examples do not push the page down
+EXAMPLES_CSS = """<style>
+.st-key-examples{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px!important;
+  inline-size:calc(100% + 40px)!important;max-inline-size:none!important;margin:-4px -20px -12px;padding:4px 20px}
+.st-key-examples>*{flex:none!important;inline-size:auto!important}
+.st-key-examples button{white-space:nowrap;box-shadow:none;border-color:var(--line)}
+.st-key-examples button p{font-size:.9375rem;font-weight:500}
+@media (min-width:40em){.st-key-examples{flex-wrap:wrap!important}}
+</style>"""
 
 
 def blank(book: Book, who: str) -> dict:
@@ -115,6 +125,23 @@ def check(book: Book) -> None:
         st.rerun()
 
 
+def use_example(sentence: str) -> None:
+    """Runs before the page is drawn, so it can still fill the field. It calls no one."""
+    if state.get(f"audio{state.form}"):
+        state.form += 1                  # a recording would win over the tapped sentence
+    state[f"typed{state.form}"] = sentence
+
+
+def examples(book: Book) -> None:
+    if book.is_demo:
+        st.html(EXAMPLES_CSS)
+        with st.container(key="examples", horizontal=True):
+            for i, sentence in enumerate(demo.SAY):
+                st.button(sentence, key=f"example{i}", on_click=use_example, args=(sentence,))
+    elif book.entries.empty:
+        st.caption(f"For example: “{demo.SAY[0]}”")
+
+
 def screen(book: Book) -> None:
     form = state.setdefault("form", 0)
     if "drafts" in state:
@@ -126,13 +153,14 @@ def screen(book: Book) -> None:
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
-    st.html(f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>')
+    st.html(PROMISE)
     who = book.members[0]
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
     audio = st.audio_input("Tell me what you spent, or ask before you buy.", sample_rate=16000,
                            key=f"audio{form}")
+    examples(book)
     typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
                           key=f"typed{form}")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
@@ -153,10 +181,13 @@ def screen(book: Book) -> None:
             start_check(book, result, heard, source, who)
         elif not audio:
             st.warning("Speak or type an expense first.")
-    if st.button("Fill in by hand", width="stretch"):
-        start_check(book, sarvam.ParseResult([], "ok"), "", "text", who)
-    if book.today.isoformat() not in review.logged(book.expenses, book.quiet):
-        if st.button("No spend today", width="stretch"):
+    deals.teaser(book)
+    open_day = book.today.isoformat() not in review.logged(book.expenses, book.quiet)
+    with st.container(key="line-other"):
+        columns = st.columns(2 if open_day else 1)
+        if columns[0].button("Fill in by hand", width="stretch"):
+            start_check(book, sarvam.ParseResult([], "ok"), "", "text", who)
+        if open_day and columns[1].button("No spend today", width="stretch"):
             db.add_quiet_day(book.today, who, book.path)
             st.rerun()
 
@@ -183,7 +214,13 @@ def screen(book: Book) -> None:
                 f'<small>{ledger.rupees(sum(b["amount"] for b in bills))} planned</small></div>'
                 + parts.calendar_cards(bills))
     if not book.expenses.empty and not (book.profile or {}).get("goal"):
-        st.info("Good start. Now choose one goal. Open **More**. It takes one minute.")
+        with st.container(key="pane-goal"):
+            st.write("Good start. Now choose one goal. It takes one minute.")
+            if st.button("Choose one goal", width="stretch"):
+                go("More")
+    if book.is_demo and st.button("See live scenarios", icon=":material/bolt:", width="stretch"):
+        state.live = True
+        st.rerun()
 
 
 def ticket(book: Book) -> None:

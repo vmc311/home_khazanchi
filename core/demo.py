@@ -10,6 +10,9 @@ FAMILY = {
     "moment": "After the baby sleeps",
     "budgets": {"Restaurants": 8000, "Groceries": 6000, "Shopping": 4000, "Transport": 3000},
 }
+# sentences that a visitor can tap on the Talk page
+SAY = ("auto ku 80, Swiggy la 450", "headphones 4000 rupees, vaangalama?",
+       "Paid 650 at the medical store", "paal 60, kaaikari 250, petrol 500")
 ACCOUNTS = [("Family bank", "bank", "Asha", 40000), ("Credit card", "card", "Rahul", 0),
             ("Cash", "cash", "Joint", 3000)]
 # kind, name, holder, lowest and highest value, each month, days until it ends

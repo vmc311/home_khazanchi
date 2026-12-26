@@ -135,7 +135,8 @@ def test_demo_pages(app):
     app.session_state["view"] = "Demo family"
     app.run()
     assert not app.exception, app.exception
-    assert app.session_state["page"] == "Entries"
+    assert app.session_state["page"] == "Log"          # the demo starts with the voice
+    show(app, "Entries")
     for name in ("Who", "Accounts", "Budgets", "Days"):
         app.session_state["view_entries"] = name
         app.run()
@@ -145,7 +146,7 @@ def test_demo_pages(app):
     assert "Food delivery" in text and "₹1,040" in text and "Your step worked" in text
     press(app, "Keep this step")
     assert "The next review checks it" in words(app)
-    for page in ("Goal", "More"):
+    for page in ("Goal", "Deals", "More"):
         show(app, page)
     press(app, "Start the demo again")
 

@@ -84,7 +84,7 @@ def answer(book: Book, q: asker.Question, value: str) -> None:
     db.save_fact(q.kind, q.subject, value, book.today, book.path)
     db.close_question(q.key, "answered", value, book.path)
     state.flash = note or (
-        "Thank you. I will remember this. You can change it on the More page.")
+        "Thank you. I will remember this. You can change it behind the icon at the top.")
 
 
 def set_monthly(book: Book, subject: str, on: bool) -> str:

@@ -8,7 +8,7 @@ import config
 import onboarding
 from core import books, db, demo, ledger, reminder
 from ui import facts
-from ui.common import Book, entry_fields, forget, pair, plain
+from ui.common import DEMO, Book, entry_fields, forget, pair, plain
 from ui.log import blank
 
 state = st.session_state
@@ -160,3 +160,7 @@ def screen(book: Book) -> None:
     if hidden := db.hidden_count(book.path):
         st.caption(f"{hidden} private or Business expenses from the older version stay in the "
                    "file, but this version does not show them.")
+    if not book.is_demo and st.button("See the demo family", icon=":material/groups:",
+                                      width="stretch"):
+        state.view = DEMO
+        st.rerun()

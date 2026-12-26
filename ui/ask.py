@@ -80,8 +80,8 @@ def screen(book: Book) -> None:
             st.html(f"<small>There is a checked deal for this shop</small>"
                     f'<div class="mid">{parts.escape(deal.name)}</div>')
             if st.button("Compare it with my book", width="stretch"):
-                state.goto_save, state.opened = "Deals", deal.key
-                go("Goal")
+                state.opened = deal.key
+                go("Deals")
     # equal buttons: a dark "Buy it" would push the family to one side
     if st.button("Buy it", width="stretch"):
         buy(book, row)

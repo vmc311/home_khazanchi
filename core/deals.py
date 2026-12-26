@@ -107,6 +107,8 @@ class Match:
     headline: str
     facts: list[str] = field(default_factory=list)
     yearly: int = 0            # what the family keeps in a year, only for "saves"
+    bars: tuple[tuple[str, int], ...] = ()     # two amounts to compare: what it is, rupees
+    orders: int = 0            # orders in the last 30 days that count, only for "orders"
 
 
 def fresh(deal: Deal, today: date) -> bool:
@@ -146,7 +148,9 @@ def match(deal: Deal, expenses: pd.DataFrame, today: date,
             f"You pay {rupees(deal.now_price)} each time now. That is {rupees(now)} in a year.",
             f"The yearly plan costs {rupees(price)}, paid at once.",
             f"It pays only if you would keep the old plan for {math.ceil(price / deal.now_price)} "
-            "payments or more."], keep)
+            "payments or more."], keep,
+            ((f"A year now, {rupees(deal.now_price)} each time", now),
+             ("A year with the deal, paid at once", round(price))))
 
     rows = _since(rows, today, LOOK_BACK)
     if rows.empty:
@@ -160,19 +164,20 @@ def match(deal: Deal, expenses: pd.DataFrame, today: date,
         return Match(deal, "depends", f"It pays if delivery costs you more than {rupees(round(each))}",
                      [f"{orders} {times} of {rupees(deal.floor)} or more in the last 30 days.",
                       f"At {rupees(price)} for 3 months, that is {rupees(round(each))} for each order.",
-                      "Look at the delivery fee on your last bill, and compare."])
+                      "Look at the delivery fee on your last bill, and compare."], orders=orders)
     if deal.rule == "credit":
         spent = rows.amount.sum()
         back = round(spent * deal.percent / 100)
         facts = [f"You paid {rupees(round(spent))} in the last 30 days.",
                  f"Credits of up to {deal.percent}% give back {rupees(back)} at most."]
+        bars = (("The fee for a month", round(price)), ("Credits back, at most", back))
         if back <= price:
             need = round(price * 100 / deal.percent)
             return Match(deal, "costs", "It does not pay for you now", [
                 *facts, f"It costs {rupees(price)} a month, so you need rides of more than "
-                        f"{rupees(need)} a month."])
+                        f"{rupees(need)} a month."], bars=bars)
         return Match(deal, "depends", f"Up to {rupees(back - round(price))} a month in credits", [
-            *facts, f"It costs {rupees(price)} a month."])
+            *facts, f"It costs {rupees(price)} a month."], bars=bars)
     return Match(deal, "info", "Many medicines cost 50% to 80% less",
                  ["That is the government's figure against branded medicines.",
                   "Your own saving depends on the medicine, so the app does not guess it."])

@@ -1,16 +1,18 @@
-"""The landing page. A new family says who they are and what they save for."""
+"""The first visit, once for each book. A new family says who they are and what they save for."""
 import hashlib
 from dataclasses import replace
+from datetime import date
 
 import streamlit as st
 
 import config
 from core import books, db, home, ledger, sarvam
 from ui import parts, theme
-from ui.common import Book, go, plain, sarvam_call
+from ui.common import DEMO, Book, go, plain, sarvam_call
+from ui.log import PROMISE
 
 state = st.session_state
-MOMENT = "After dinner"             # the same start value as the form in More
+MOMENT = "After dinner"             # the same start value as the form behind the icon
 KEEP_LINK = ("Keep the link of this page. It is the only key to your book. "
              "Anyone who has the link can open the book.")
 
@@ -21,20 +23,39 @@ def name_of(book: Book, what: str) -> str:
 
 
 def needed(book: Book) -> bool:
-    if book.is_demo or book.profile or state.get(name_of(book, "skip")):
+    if book.is_demo or book.profile or not book.entries.empty:
         return False
-    return book.entries.empty and not db.hidden_count(book.path)
+    return not db.hidden_count(book.path) and not was_skipped(book)
+
+
+def was_skipped(book: Book) -> bool:
+    """The book remembers a skip with its nudges, because a skip is not a profile."""
+    return db.nudged_recently("welcome", date(2000, 1, 1), book.path)     # on any day since then
+
+
+def skip_button(book: Book) -> None:
+    if st.button("Log an expense first", type="tertiary", width="stretch"):
+        db.add_nudge("welcome", book.today, book.path)
+        clear(book)
+        if not books.is_local():
+            state.flash = KEEP_LINK
+        go("Log")
 
 
 def screen(book: Book) -> None:
-    """Draws the talk. Saves the profile, then opens the Log page."""
+    """Two ways in, then the talk. Saves the profile, then opens the Log page."""
     talk = state.get(name_of(book, "talk"))
-    part = "first" if talk is None else next_part(talk, state[name_of(book, "skipped")])
+    if talk:
+        part = next_part(talk, state[name_of(book, "skipped")])
+    else:
+        part = "first" if state.get(name_of(book, "started")) else "start"
     with st.container():                    # keeps its place, as in app.py
-        if state.get(name_of(book, "part"), "first") != part:
+        if state.get(name_of(book, "part"), "start") != part:
             theme.scroll_up(f"welcome-{part}")
     state[name_of(book, "part")] = part
-    if part == "first":
+    if part == "start":
+        start(book)
+    elif part == "first":
         first(book)
     elif part:
         question(book, talk, part)
@@ -50,6 +71,20 @@ def next_part(talk: home.HomeTalk, skipped: set[str]) -> str:
         if part != "members":
             break
     return ""
+
+
+def start(book: Book) -> None:
+    st.html(PROMISE)
+    st.html(parts.points(["Say an expense in Tamil or English.",
+                          "Hear a review of your week on Sunday.",
+                          "See checked deals for what you already pay."]))
+    if st.button("Start our book", type="primary", width="stretch"):
+        state[name_of(book, "started")] = True
+        st.rerun()
+    if st.button("See a demo family", width="stretch"):
+        state.view = DEMO
+        st.rerun()
+    skip_button(book)
 
 
 def first(book: Book) -> None:
@@ -70,12 +105,7 @@ def first(book: Book) -> None:
             st.warning("Speak or type a sentence first.")
     st.caption("Sarvam receives your voice and your text to understand them. "
                "The book keeps nothing until you confirm it.")
-    if st.button("Log an expense first", width="stretch"):
-        state[name_of(book, "skip")] = True
-        if not books.is_local():
-            state.flash = KEEP_LINK
-        go("Log")
-    st.caption("Want to look around first? Tap **Demo family** at the top to see a full book.")
+    skip_button(book)
 
 
 def listen(book: Book, sound: bytes, typed: str) -> None:
@@ -190,7 +220,7 @@ def confirm(book: Book, talk: home.HomeTalk) -> None:
             st.caption(f"Without names, the book uses {home.together(config.MEMBERS)}.")
         if home.goal(talk) is None:
             st.caption("A goal needs a name, an amount and months. Without all three, I save no "
-                       "goal. You can add it later in More.")
+                       "goal. You can add it later, behind the icon at the top.")
     if not books.is_local():
         st.info(KEEP_LINK)
     if st.button("This is us", type="primary", width="stretch") and not problems:
@@ -198,6 +228,7 @@ def confirm(book: Book, talk: home.HomeTalk) -> None:
     if st.button("Start again", width="stretch"):
         clear(book)
         state[name_of(book, "turn")] = turn + 1     # new inputs, without the old words
+        state[name_of(book, "started")] = True      # back to the talk, not to the first screen
         st.rerun()
 
 
