@@ -1,41 +1,66 @@
 # Home Khazanchi
 
-Say what you spent, in your own language. Every Sunday, hear where your money leaked.
-Sarvam Year-End Hackathon, "Save More Money" track.
+A money book for the home that you can talk to, in Tamil, English or a mix.
+Say what you spent, ask before you buy, and hear a review each Sunday.
 
 ```
-Speak or type -> check -> entries -> Sunday review -> one step for next week
+First talk -> Speak or type -> Check -> Entries -> Evening line -> Sunday review -> One step
+                    |
+                    +-> Ask before you buy -> Facts -> Buy it, or wait one day
 ```
+
+## Status
+
+| Phase | Content | State |
+| --- | --- | --- |
+| 1. Live prototype | Voice log, entries, ask before you buy, reviews, live scenarios, evals | Built. Waits for the first evals with a real key. |
+| 2. Know the family | First talk, saved facts, one question a day | Built. Waits for the same evals. |
+| 3. Checked deals | Deals for costs that repeat, with a source and a check date | Not started |
+| 4. Full money picture | Savings, loans and insurance | Not started |
+| 5. Family pilot | 10 homes for 3 weeks | Not started |
+
+The tests use stand-ins for Sarvam. They prove the code, not the quality of the real answers.
 
 ## What it does
 
-- Starts with a short talk: who the family is and what it saves for. Each part can be skipped.
-- Asks one question a day at most, when an entry is not clear, and keeps the answer as a fact
-- Reads several expenses from one mixed Tamil and English sentence
-- Shows every entry for a check before it saves, then opens the entries page
-- Keeps expenses, income and transfers by day, with search, filters, edit, delete and undo
-- Shows account balances, who spent what, category budgets and recurring entries
-- Opens the review only after four logged days
-- Gives a Sunday review: one win, up to three leaks, one step. Tamil voice and English text.
-- Checks last week's step in the next review
-- Keeps one goal with a photo. The family records what it sets aside.
-- Counts days without punishment: "5 of 7 days", "No spend today" and "Welcome back"
-- Shows one nudge a week at most, on the 5th delivery order in 7 days
-- Reads the total from a bill photo
-- Answers a question before a purchase, with facts from the book and no verdict
-- Shows one fact about the day after 6 PM
-- Shows live scenarios in the demo book, with each Sarvam call, its time and its cost
+**Know the family**
+
+- A short first talk: names, one goal, the amount and the time. The family can skip each part.
+- One question a day at most, when an entry is not clear. It never asks about a health payment that
+  it recognises.
+- "What you told me" in More shows each saved fact. The family can change or delete it.
+
+**Log**
+
+- Several expenses from one mixed sentence, a typed line or a bill photo
+- A check screen before each save, then the entries page
+- "No spend today", "5 of 7 days" and "Welcome back", with no punishment for a missed day
+
+**Entries**
+
+- Expenses, income and transfers by day, with search, filters, edit, delete and undo
+- Account balances, who spent what, budgets for categories, recurring entries and coming bills
+- One goal with a photo. The family records what it sets aside. The app moves no money.
+
+**Decide**
+
+- Ask before you buy: up to three facts from the book, and no verdict. It never slows down a need.
+- Evening line: one fact about the day, after 6 PM
+- Sunday review: one win, up to three leaks and one step. It opens after four logged days, and it
+  checks last week's step.
+- A delivery nudge, once a week at most, on the 5th delivery order in 7 days
 
 ## Sarvam products used
 
 | Product | Job |
 | --- | --- |
 | Saaras v4 | Speech to text |
-| Sarvam-105B | Text to expense rows |
-| Bulbul v4 Flash | Speaks the review and the saved expenses in Tamil |
+| Sarvam-105B | Reads entries, questions, the first talk and free answers. Words the answer before a purchase. |
+| Bulbul v4 Flash | Speaks Tamil: reviews, answers, questions and saved expenses |
 | Sarvam Vision (Doc AI) | Reads bill photos |
 
-Python does all the sums. No model decides a number in the review.
+Python does all the sums. In an answer before a purchase, the model writes marks such as `[PRICE]`,
+and Python puts in the real numbers.
 
 ## Run on your computer (Windows)
 
@@ -51,6 +76,19 @@ If you have an older `.env`, add the line `LOCAL_MODE=1`. The app then opens you
 `expenses.db`. It updates that file once, so keep a copy first. Private and Business rows stay
 in the file, but this version does not show them.
 
+### Get a newer version
+
+    git pull
+    .venv\Scripts\python -m pip install -r requirements.txt
+
+The app updates your book file by itself and keeps your rows. Copy `expenses.db` first.
+
+## See it live
+
+Open the app, choose **Demo family**, then **Log**, then **See live scenarios**. Each scenario
+calls Sarvam at that moment. It shows what Sarvam heard and understood, the check, the time and
+the cost. The demo family is made up.
+
 ## Put it online
 
 A phone allows the microphone only on an HTTPS address.
@@ -62,31 +100,65 @@ Each visitor gets a separate book, named by a random code in the page link. The 
 a key: anyone who has it can open the book. The app has no login yet. The host can lose files,
 so download the CSV often.
 
+## Privacy and limits
+
+- Sarvam receives voice, text, bill photos, and the names of people and accounts. For an answer
+  before a purchase, it receives the item name and marks, but no amounts from the book.
+- The app never asks for a full account or card number, a PIN, an OTP, PAN or Aadhaar.
+- It gives no investment or loan advice.
+- One visit can make 60 Sarvam calls. One book can make 30 voice notes and 10 worded answers a day.
+- More shows the Sarvam use of the month, as an estimate from list prices.
+
+Known faults:
+
+- Two partners who tap "yes, every month" at the same instant can make two monthly entries.
+- The health filter is a list of words, so it can miss the name of a clinic.
+- If you edit an expense that you called "one time", the app forgets that answer.
+- A Tamil speaker must still check the sentences in `core/speech.py`, `core/advisor.py`,
+  `core/asker.py` and `ui/live.py`.
+
 ## Test
 
     python -m pip install -r requirements-dev.txt
     python -m pytest                      # no key needed, no credit used
-    python -m evals.run                   # scores the real models, uses credit
-    python -m evals.run --only log,intent --limit 3    # a small, cheap run
+    python -m evals.run --limit 3         # a small, cheap run with the real models
+    python -m evals.run                   # all 185 cases, about ₹4 before GST
+    python -m evals.run --only log,intent # chosen sets
     python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
     python make_demo_audio.py             # saves the demo voice for a safe demo
 
-Each evals run compares its cases with the last run, and keeps the results in `evals/history/`.
+Each evals run compares its cases with the last run, and keeps the results in
+`evals/history/`. The report is `evals/report.md`.
 
 ## Where things are
 
 | File | Job |
 | --- | --- |
-| `app.py`, `ui/`, `onboarding.py` | Screens and glass style (see `DESIGN.md`) |
+| `app.py`, `ui/`, `onboarding.py` | Screens |
+| `ui/theme.py`, `ui/parts.py`, `DESIGN.md` | The look and its rules |
+| `ui/live.py` | Live scenarios |
 | `config.py` | Names, shops, groups, voice and speech mode |
 | `core/advisor.py` | Ask before you buy: facts, fixed replies and the wording check |
 | `core/home.py`, `ui/welcome.py` | The first talk with a new family |
 | `core/asker.py`, `core/facts.py` | The daily question, and what the family told us |
-| `core/daily.py` | The evening line |
+| `core/daily.py`, `core/reminder.py` | The evening line and the calendar file |
 | `evals/` | Test sentences with known answers, and the scorer |
 | `core/ledger.py` | Balances, totals and search |
-| `core/review.py` | Rules of the Sunday review |
+| `core/review.py`, `core/plan.py` | Rules of the Sunday review, and the goal |
 | `core/speech.py` | Tamil and English sentences |
 | `core/sarvam.py` | All Sarvam calls |
 | `core/db.py`, `core/store.py`, `core/books.py` | The book files |
 | `core/demo.py` | Made-up demo family |
+| `tests/` | Tests that need no key |
+
+## Latest changes
+
+**26 December 2026**
+
+- First talk with a new family, saved facts and one question a day
+- Ask before you buy, a wish list, the evening line and the cost meter
+- Live scenarios with "Run all", and 185 eval cases
+- Entries page with income, transfers, accounts, budgets and recurring entries
+- New look: grey paper, gold coins, week ticket, calendar cards and coin stacks
+- Sunday review with Tamil voice, a goal, and a separate book for each visitor
+- Removed: the clinic demo, the Business book, the private checkbox and the fuel card tip
