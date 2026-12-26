@@ -4,9 +4,9 @@ import streamlit as st
 from ui import parts
 
 LIGHT = ("--top:#F1F1F2;--deep:#E3E3E5;--notch:#E9E9EA;--pane:#FCFCFC;--glass:rgba(252,252,252,.55);"
-         "--solid:#FFFFFF;--ink:#232325;--muted:#5C5C61;--faint:#8C8C91;--line:rgba(35,35,37,.12);"
+         "--solid:#FFFFFF;--ink:#232325;--muted:#5C5C61;--faint:#7C7C82;--line:rgba(35,35,37,.12);"
          "--off:#D3D3D6;--rim:rgba(255,255,255,.95);--shade:rgba(35,35,37,.10);--link:#232325;"
-         "--button:#2B2B2D;--on-button:#FFFFFF;--good:#00B040;--goodtext:#0A7638;"
+         "--button:#2B2B2D;--on-button:#FFFFFF;--good:#00B040;--goodtext:#096B32;"
          "--calfoot:#E6E7EC;--caledge:#C9CAD1")
 DARK = ("--top:#202022;--deep:#131314;--notch:#19191B;--pane:#2A2A2D;--glass:rgba(50,50,54,.55);"
         "--solid:#232326;--ink:#F4F4F5;--muted:#B4B4B9;--faint:#8E8E94;--line:rgba(244,244,245,.15);"

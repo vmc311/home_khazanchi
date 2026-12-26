@@ -19,10 +19,10 @@ colors:
     glass: "rgba(252, 252, 252, 0.55)"
     on-surface: "#232325"
     on-surface-muted: "#5C5C61"
-    faint: "#8C8C91"
+    faint: "#7C7C82"
     level: "#00B040"
     level-off: "#D3D3D6"
-    good-text: "#0A7638"
+    good-text: "#096B32"
   dark:
     canvas-top: "#202022"
     canvas-deep: "#131314"
@@ -225,7 +225,7 @@ The dark theme turns the desk to charcoal, and the main button to white. The coi
 | --- | --- | --- |
 | Text on its background | 12.2:1 | 13.0:1 |
 | Muted text on its background | 5.1:1 | 6.9:1 |
-| Faded ₹ sign on a pane, large text only | 3.2:1 | 4.3:1 |
+| Faded ₹ sign, large text only | 3.2:1 | 4.3:1 |
 
 Body text needs 4.5:1 or more. The faded ₹ sign is always large, and the number next to it is in ink.
 

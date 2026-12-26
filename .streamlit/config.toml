@@ -33,7 +33,7 @@ primaryColor = "#2B2B2D"
 backgroundColor = "#E9E9EA"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#232325"
-linkColor = "#0A7638"
+linkColor = "#096B32"
 
 [theme.dark]
 primaryColor = "#F4F4F5"
