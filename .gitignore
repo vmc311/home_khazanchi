@@ -7,3 +7,5 @@ uploads/
 *.db-journal
 .pytest_cache/
 voice_test/
+evals/history/*
+!evals/history/.gitkeep
