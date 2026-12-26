@@ -1,68 +1,63 @@
-"""Three short screens shown the first time the books are opened."""
+"""The setup form. It comes after the first saved expense, never before it."""
+import io
+
 import streamlit as st
+from PIL import Image, ImageOps
 
 import config
-from core import store
+from core import db, store
 
 
-def run(path: str) -> None:
-    step = st.session_state.setdefault("step", 1)
-    draft = st.session_state.setdefault("draft", {})
-    st.progress(step / 3, text=f"Step {step} of 3")
+def small_photo(data: bytes) -> bytes:
+    """Shrink the photo. Saving it again also removes its location data."""
+    picture = Image.open(io.BytesIO(data))
+    picture = ImageOps.exif_transpose(picture).convert("RGB")
+    picture.thumbnail((900, 900))
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=82)
+    return out.getvalue()
 
-    with st.form(f"step{step}"):
-        if step == 1:
-            st.subheader("Namaste! Whose books are these?")
-            kind = st.radio("These books are for", ["Household", "Clinic"],
-                            index=int(draft.get("kind") == "Clinic"), horizontal=True)
-            space = st.text_input("Name these books", draft.get("space", config.SPACE_NAME))
-            names = st.text_input("Who will add expenses? (comma separated)",
-                                  ", ".join(draft.get("members", config.MEMBERS)))
-        elif step == 2:
-            st.subheader("Money in, and what is already committed")
-            st.caption("Rough figures are fine. They stay in a file on this computer.")
-            income = st.number_input("Monthly take-home, or clinic collections (₹)", 0,
-                                     value=draft.get("income", 0), step=5000)
-            fixed = st.number_input("Fixed monthly costs: rent, EMIs, salaries (₹)", 0,
-                                    value=draft.get("fixed", 0), step=1000)
-            focus = st.selectbox("Where do you overspend most?",
-                                 [c for c in config.CATEGORIES if c not in ("Rent", "EMI", "Salaries")])
-            estimate = st.number_input("Roughly how much a month goes there? (₹)", 0,
-                                       value=draft.get("focus_estimate", 0), step=500)
-        else:
-            st.subheader("What are we saving for?")
-            goal = st.text_input("Goal", "Emergency fund")
-            target = st.number_input("Amount needed (₹)", 0, step=10000)
-            saved = st.number_input("Already saved for it (₹)", 0, step=5000)
-            months = st.slider("In how many months?", 1, 60, 12)
-            cut = st.select_slider("How hard should we cut the overspend?",
-                                   [10, 15, 25], 15, format_func=lambda v: f"{v}%")
-        done = st.form_submit_button("Finish" if step == 3 else "Next", type="primary")
 
-    if step > 1 and st.button("Back"):
-        st.session_state.step -= 1
-        st.rerun()
+def form(path: str, profile: dict | None) -> None:
+    p = profile or {}
+    goal = p.get("goal") or {}
+    with st.form("setup"):
+        space = st.text_input("Name this book", p.get("space", config.SPACE_NAME))
+        names = st.text_input("Who adds expenses? (put a comma between names)",
+                              ", ".join(p.get("members", config.MEMBERS)))
+        name = st.text_input("What is your one goal?", goal.get("name", "School fund"))
+        target = st.number_input("Amount you need (₹)", 0, value=int(goal.get("target", 0)),
+                                 step=1000)
+        saved = st.number_input("Saved before you started here (₹)", 0,
+                                value=int(goal.get("saved", 0)), step=1000)
+        months = st.number_input("In how many months?", 1, 120, int(goal.get("months", 12)))
+        cut = st.radio("How much lower should your weekly range go?", [10, 15, 25],
+                       index=[10, 15, 25].index(p["cut"]) if p.get("cut") in (10, 15, 25) else 1,
+                       format_func=lambda v: f"{v}%", horizontal=True)
+        moment = st.text_input("After what do you want to log each day?",
+                               p.get("moment", "After dinner"))
+        photo = st.file_uploader("Photo for your goal (optional)", type=["jpg", "jpeg", "png"])
+        done = st.form_submit_button("Save", type="primary")
     if not done:
         return
-
-    if step == 1:
-        members = list(dict.fromkeys(n.strip() for n in names.split(",") if n.strip()))
-        if not members:
-            st.error("Add at least one name.")
+    members = list(dict.fromkeys(n.strip() for n in names.split(",") if n.strip()))
+    if not members:
+        st.error("Add at least one name.")
+        return
+    if target <= saved:
+        st.error("The amount you need must be more than the amount you saved.")
+        return
+    if photo:
+        try:
+            db.save_photo(small_photo(photo.getvalue()), path)
+        except Exception:
+            st.error("This photo cannot be opened. Try a JPG or PNG file.")
             return
-        draft.update(kind=kind, space=space.strip() or config.SPACE_NAME, members=members)
-    elif step == 2:
-        if income <= 0:
-            st.error("Enter the monthly amount that comes in.")
-            return
-        draft.update(income=income, fixed=fixed, focus=focus, focus_estimate=estimate)
-    else:
-        if target <= 0:
-            st.error("Enter the amount your goal needs.")
-            return
-        draft.update(cut=cut, goal={"name": goal, "target": target, "saved": saved, "months": months})
-        store.save_profile(draft, path)
-        del st.session_state["draft"], st.session_state["step"]
-        st.rerun()
-    st.session_state.step += 1
+    store.save_profile({
+        **p, "space": space.strip() or config.SPACE_NAME, "members": members, "cut": cut,
+        "moment": moment.strip(),
+        "goal": {"name": name.strip() or "Our goal", "target": target, "saved": saved,
+                 "months": int(months)},
+    }, path)
+    st.session_state.flash = "Setup is saved."
     st.rerun()
