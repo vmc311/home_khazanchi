@@ -1,0 +1,235 @@
+import json
+import sqlite3
+from datetime import date, time, timedelta
+from types import SimpleNamespace as NS
+
+import pytest
+
+from core import books, db, demo, plan, reminder, review, sarvam, speech
+
+TODAY = date(2026, 12, 27)          # a Sunday
+MON = date(2026, 12, 21)
+
+
+def row(day, amount, category="Restaurants", merchant="Swiggy", **more):
+    return {"spent_on": day.isoformat(), "amount": amount, "category": category,
+            "merchant": merchant, **more}
+
+
+def reply(*items):
+    return json.dumps({"expenses": list(items)})
+
+
+ITEM = {"amount": 80, "category": "Transport", "merchant": "", "spent_on": "2026-12-25",
+        "note": "auto", "fee": 0}
+
+
+# ---- reading the model reply ----
+
+def test_clean_statuses():
+    assert sarvam.clean(reply(ITEM), TODAY).status == "ok"
+    assert sarvam.clean(reply(), TODAY).status == "none"
+    assert sarvam.clean(reply(ITEM)[:-20], TODAY).status == "failed"
+    assert sarvam.clean("", TODAY).status == "failed"
+    assert sarvam.clean('{"expenses": null}', TODAY).status == "failed"
+
+
+def test_clean_corrects_bad_fields():
+    got = sarvam.clean(reply({**ITEM, "category": "Pets", "spent_on": "2027-01-05", "fee": 500},
+                             {**ITEM, "amount": -5}), TODAY).rows
+    assert len(got) == 1
+    assert got[0]["category"] == "Other"
+    assert got[0]["spent_on"] == TODAY.isoformat()
+    assert got[0]["fee"] is None
+
+
+@pytest.mark.parametrize("second, status", [("stop", "ok"), ("length", "failed")])
+def test_cut_reply_gets_one_more_try(monkeypatch, second, status):
+    limits = []
+
+    def completions(**kw):
+        limits.append(kw["max_tokens"])
+        end = "length" if len(limits) == 1 else second
+        return NS(choices=[NS(finish_reason=end, message=NS(content=reply(ITEM)))])
+
+    monkeypatch.setattr(sarvam, "client", lambda: NS(chat=NS(completions=completions)))
+    assert sarvam.parse_expenses("x", TODAY).status == status
+    assert limits == [2000, 4000]
+
+
+def test_bill_job(monkeypatch):
+    states = iter(["running", "completed"])
+    api = NS(parse=lambda **k: NS(job_id="1"), get_status=lambda i: NS(status=next(states)),
+             get_results=lambda i: NS(documents=[NS(pages=[NS(blocks=[NS(text="Total 312")])])]))
+    monkeypatch.setattr(sarvam, "client", lambda: NS(doc_ai=api))
+    monkeypatch.setattr(sarvam.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sarvam, "parse_expenses",
+                        lambda text, today, bill: sarvam.ParseResult([{"text": text}], "ok"))
+    assert sarvam.read_bill(b"x", "image/jpeg", TODAY).rows == [{"text": "Total 312"}]
+
+
+# ---- the book ----
+
+def test_old_book_keeps_its_rows(book):
+    with sqlite3.connect(book) as con:
+        con.execute("CREATE TABLE expenses (id INTEGER PRIMARY KEY, spent_on TEXT, amount REAL, "
+                    "category TEXT, merchant TEXT, note TEXT, source TEXT, member TEXT, "
+                    "ledger TEXT, private INTEGER)")
+        for ledger, private in (("Home", 0), ("Home", 1), ("Business", 0)):
+            con.execute("INSERT INTO expenses VALUES (NULL,'2026-12-20',100,'Fuel','','','text',"
+                        "'Anjali',?,?)", (ledger, private))
+    con.close()
+    assert len(db.load(book)) == 1
+    assert len(db.load(book)) == 1          # the second opening changes nothing
+    assert db.hidden_count(book) == 2
+
+
+def test_edit_delete_undo(book):
+    one = db.add([row(MON, 100)], "text", "Asha", book)[0]
+    db.update(one, {"amount": 250, "id": 99}, book)
+    assert db.load(book).amount.tolist() == [250]
+    db.soft_delete(one, book)
+    assert db.load(book).empty
+    db.restore(one, book)
+    assert db.load(book).id.tolist() == [one]
+
+
+def test_goal_total(book):
+    db.add_goal_move(2000, TODAY, "Asha", book)
+    goal = {"saved": 12000, "target": 60000, "months": 24}
+    assert plan.goal_total(goal, db.goal_moves(book)) == 14000
+    assert plan.goal_per_month(goal) == 2000
+    db.undo_goal_move(book)
+    assert db.goal_moves(book) == []
+
+
+def test_visitors_get_separate_files(monkeypatch):
+    a, b = books.new_token(), books.new_token()
+    assert len({books.path_for(t, d) for t in (a, b) for d in (True, False)}) == 4
+    for bad in ("../../etc/passwd", "", None, "a" * 21, a + "\n"):
+        with pytest.raises(ValueError):
+            books.path_for(bad, False)
+    monkeypatch.setenv("LOCAL_MODE", "1")
+    assert books.path_for(a, False) == "expenses.db"
+    assert books.path_for(a, True) != "expenses.db"
+
+
+# ---- review rules ----
+
+def facts(book, rows, monday=MON, **kw):
+    db.add(rows, "text", "Asha", book)
+    return review.facts(db.load(book), monday, {"cut": 15}, **kw)
+
+
+def test_groups():
+    assert review.group_of("Groceries", "Swiggy Instamart") == "Quick commerce"
+    assert review.group_of("Restaurants", "Swiggy") == "Food delivery"
+    assert review.group_of("Restaurants", "", "zomato order") == "Food delivery"
+    assert review.group_of("Groceries", "Coca Cola") is None       # "ola" is not Ola
+    assert review.group_of("Transport", "OLA") == "Cabs"
+    assert review.group_of("Rent", "") is None
+
+
+def test_review_week():
+    assert review.review_week(TODAY) == MON
+    assert review.review_week(TODAY - timedelta(days=1)) == MON - timedelta(weeks=1)
+    assert review.review_week(TODAY + timedelta(days=1)) == MON
+
+
+def test_empty_book(book):
+    got = review.facts(db.load(book), MON, {})
+    assert (got["leaks"], got["range"], got["step"], got["days"]) == ([], None, None, 0)
+    assert speech.review_script(got)
+
+
+def test_first_week_has_repeat_leak_only(book):
+    got = facts(book, [row(MON + timedelta(days=i), a) for i, a in enumerate((300, 400, 500))])
+    assert [(x["reason"], x["amount"]) for x in got["leaks"]] == [("repeat", 700)]
+    assert got["range"] is None
+    assert got["partial"]
+    assert got["win"] == {"kind": "days", "days": 3}
+
+
+def test_rent_is_never_a_leak(book):
+    got = facts(book, [row(MON + timedelta(days=i), 25000, "Rent", "") for i in range(4)])
+    assert got["leaks"] == []
+
+
+def test_missed_days_are_not_a_win(book):
+    old = [row(MON - timedelta(weeks=w), 800, "Shopping", "") for w in (1, 2, 3)]
+    got = facts(book, old + [row(MON, 60, "Groceries", "")])
+    assert got["win"]["kind"] == "days"
+
+
+def test_quiet_days_count(book):
+    quiet = {(MON + timedelta(days=i)).isoformat() for i in (1, 2, 3)}
+    got = facts(book, [row(MON, 100)], quiet=quiet)
+    assert got["days"] == 4 and not got["partial"]
+
+
+def test_step_is_checked_next_week(book):
+    days = [row(MON + timedelta(days=i), 50, "Groceries", "") for i in range(4)]
+    got = facts(book, [*days, row(MON, 300)], previous={"group": "Food delivery", "before": 900})
+    assert got["last_step"] == {"group": "Food delivery", "before": 900, "after": 300,
+                                "status": "lower"}
+
+
+def test_month_boundary(book):
+    monday = date(2026, 11, 30)
+    got = facts(book, [row(monday + timedelta(days=i), 200) for i in range(3)], monday=monday)
+    assert got["leaks"][0]["week"] == 600
+
+
+@pytest.mark.parametrize("today", [TODAY + timedelta(days=i) for i in range(-3, 8)])
+def test_demo_story_is_the_same_on_any_day(book, today):
+    demo.build(book, today)
+    week = review.review_week(today)
+    got = review.facts(db.load(book), week, demo.FAMILY, moves=db.goal_moves(book),
+                       previous=db.load_step(week - timedelta(weeks=1), book))
+    assert [(x["group"], x["amount"]) for x in got["leaks"]] == [
+        ("Food delivery", 1040), ("Quick commerce", 580), ("Cabs", 425)]
+    assert got["win"]["group"] == "Shopping"
+    assert got["last_step"]["status"] == "lower"
+    assert got["range"]["low"] < got["range"]["high"] < got["group_total"]
+    assert max(db.load(book).spent_on) <= today.isoformat()
+
+
+def test_script_says_every_number(book):
+    demo.build(book, TODAY)
+    got = review.facts(db.load(book), MON, demo.FAMILY,
+                       previous=db.load_step(MON - timedelta(weeks=1), book))
+    script = speech.review_script(got)
+    numbers = [x["amount"] for x in got["leaks"]] + [
+        got["win"]["amount"], got["step"]["value"],
+        got["last_step"]["before"], got["last_step"]["after"]]
+    assert all(speech.tamil_number(n) in script for n in numbers)
+    assert not any(c.isdigit() or c == "₹" for c in script)
+    assert len(script) < 2500                # limit of one Bulbul call
+
+
+def test_nudge_counts_seven_days(book):
+    db.add([row(TODAY - timedelta(days=d), 100) for d in (0, 1, 2, 6, 7)], "text", "A", book)
+    assert review.delivery_orders(db.load(book), TODAY) == (4, 400.0)
+    db.add_nudge("delivery", TODAY - timedelta(days=6), book)
+    assert db.nudged_recently("delivery", TODAY, book)
+    assert not db.nudged_recently("delivery", TODAY + timedelta(days=1), book)
+
+
+def test_missed_days(book):
+    db.add([row(TODAY - timedelta(days=3), 100)], "text", "A", book)
+    df = db.load(book)
+    assert review.missed_days(df, set(), TODAY) == 2
+    assert review.missed_days(df, {(TODAY - timedelta(days=1)).isoformat()}, TODAY) == 0
+
+
+def test_tamil_numbers():
+    assert speech.tamil_number(80) == "எண்பது"
+    assert speech.tamil_number(1040) == "ஆயிரத்து நாற்பது"
+    assert speech.tamil_number(150000) == "ஒரு லட்சத்து ஐம்பது ஆயிரம்"
+    assert len({speech.tamil_number(n) for n in range(12000)}) == 12000
+
+
+def test_calendar_uses_india_time():
+    text = reminder.calendar(time(21, 0), time(19, 0), date(2026, 12, 26))
+    assert "DTSTART:20261227T153000Z" in text      # 9 PM in India
+    assert "DTSTART:20261227T133000Z" in text      # the next Sunday, 7 PM in India
