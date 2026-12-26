@@ -5,7 +5,8 @@ import streamlit as st
 
 import config
 from core import db, ledger, speech
-from ui.common import Book, entry_fields, esc, go, pair, plain
+from ui import parts
+from ui.common import Book, entry_fields, go, pair, plain
 from ui.log import blank
 from ui.review import voice_button
 
@@ -25,7 +26,7 @@ def details(book: Book, r) -> tuple[str, str, str, str]:
     small = [r.category if r.category != title else "", source, r.member,
              r.note if r.note != title else "", "Automatic" if r.recurring_id else ""]
     sign = "+" if r.kind == "income" else ""
-    return config.ICONS.get(r.category, "sell"), title, sign + ledger.rupees(r.amount), \
+    return config.ICONS.get(r.category, config.PLAIN_ICON), title, sign + ledger.rupees(r.amount), \
         " · ".join(filter(None, small))
 
 
@@ -63,7 +64,7 @@ def rows(book: Book, entries, name: str) -> None:
         for r in clean.itertuples(index=False):
             icon, title, amount, small = details(book, r)
             if st.button(f"**{plain(title)}** *{plain(amount)}* :small[{plain(small)}]",
-                         key=f"row-{name}-{r.id}", icon=f":material/{icon}:", width="stretch"):
+                         key=f"row-{name}-{r.id}", icon=icon, width="stretch"):
                 edit(book, r._asdict())
 
 
@@ -73,8 +74,13 @@ def just_saved(book: Book) -> None:
         new = book.entries[book.entries.id.isin(done["ids"])]
         with st.container(key="pane-saved"):
             count = len(done["ids"])
-            st.markdown(f"**{'Welcome back. ' if done['welcome'] else ''}Saved "
-                        f"{count} {'entry' if count == 1 else 'entries'}.**")
+            first = done["rows"][0]
+            icon = config.ICONS.get(first["category"] or "transfer", config.PLAIN_ICON)
+            total = ledger.rupees(sum(r["amount"] for r in done["rows"]))
+            st.html(parts.saved(
+                icon, "Welcome back. Saved" if done["welcome"] else "Saved",
+                f"{total} · {first['merchant'] or first['category'] or 'Transfer'}" if count == 1
+                else f"Saved {count} entries · {total}"))
             if done["fact"]:
                 st.write(done["fact"])
             spent = [r for r in done["rows"] if r["kind"] == "expense"]
@@ -216,16 +222,15 @@ def accounts_view(book: Book) -> None:
     have = sum(v for v in money.values() if v > 0)
     owe = -sum(v for v in money.values() if v < 0)
     with st.container(key="pane-worth"):
-        st.html(f'<small>Together, today</small><div class="amount">{ledger.rupees(have - owe)}'
-                f"</div><small>You have {ledger.rupees(have)}. You owe {ledger.rupees(owe)}."
-                "</small>")
+        st.html(f'<small>Together, today</small><div class="split">{parts.amount(have - owe)}'
+                f"{parts.facts([('You have', have), ('You owe', owe)])}</div>")
     with st.container(key="pane-rows-accounts"):
         for a in book.accounts:
             small = " · ".join(filter(None, [config.ACCOUNT_KINDS[a["kind"]], a["holder"]]))
             if st.button(f"**{plain(book.account_names[a['id']])}** "
                          f"*{plain(ledger.rupees(money[a['id']]))}* :small[{plain(small)}]",
                          key=f"account-{a['id']}", width="stretch",
-                         icon=f":material/{config.ICONS[a['kind']]}:"):
+                         icon=config.ICONS[a['kind']]):
                 account_form(book, a)
     st.caption("The app works out each balance from your entries. It does not see your bank.")
 
@@ -263,9 +268,17 @@ def screen(book: Book) -> None:
         st.rerun()
     month = month_bar(book)
     sums = ledger.totals(ledger.month_of(book.entries, month))
-    with st.container(key="pane-month"):
-        st.html(f'<small>Spent</small><div class="amount">{ledger.rupees(sums["expense"])}</div>'
-                f'<small>Received {ledger.rupees(sums["income"])}</small>')
+    limit = sum((book.profile or {}).get("budgets", {}).values())
+    count = len(ledger.month_of(book.entries, month))
+    level = ""
+    if limit:
+        inside = ledger.month_of(book.expenses, month)
+        inside = float(inside[inside.category.isin(book.profile["budgets"])].amount.sum())
+        level = parts.ticks(inside / limit) + parts.ends(
+            f"{ledger.rupees(inside)} in your budgets", f"of {ledger.rupees(limit)}")
+    st.html(f'<small>Spent this month</small>{parts.amount(sums["expense"])}'
+            + level + parts.ends(f"{count} {'entry' if count == 1 else 'entries'}",
+                                   f"Received {ledger.rupees(sums['income'])}"))
     if st.button("Add an entry by hand", icon=":material/add:", width="stretch"):
         edit(book)
     views = ["Days", "Who", "Accounts", "Budgets"]

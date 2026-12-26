@@ -5,6 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ui import parts
 from core import books, db, demo, ledger, plan, reminder, review, sarvam, speech
 
 TODAY = date(2026, 12, 27)          # a Sunday
@@ -314,3 +315,21 @@ def test_indian_grouping_and_months():
     assert ledger.rupees(-425.5) == "−₹425.50"
     assert ledger.shift("2026-01", -1) == "2025-12"
     assert ledger.shift("2026-12", 1) == "2027-01"
+
+
+def test_upcoming_bills():
+    def r(day, kind="expense", **more):
+        return {"active": True, "freq": "monthly", "day": day, "start": "2026-11-01", **more,
+                "entry": {"kind": kind, "amount": day, "category": "Rent"}}
+    got = ledger.upcoming([r(27), r(1), r(5, "income"), r(28), r(9, active=False)], TODAY)
+    assert [x["day"].isoformat() for x in got] == ["2026-12-28", "2027-01-01", "2027-01-27"]
+
+
+def test_drawn_parts():
+    assert parts.ticks(0).count("on") == 0
+    assert parts.ticks(0.001).count('class="on"') == 1
+    assert parts.ticks(7).count('class="on"') == 40
+    drawn = parts.coins([("a", 0), ("b", 10), ("c", 1000)])
+    assert drawn.count("<img") == 3 and "nan" not in drawn
+    assert "<script" not in parts.calendar_cards(
+        [{"day": TODAY, "amount": 1, "name": "<script>x</script>"}])

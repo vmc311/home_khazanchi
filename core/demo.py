@@ -70,7 +70,11 @@ def build(path: str, today: date) -> None:
     for day, entry in ((1, {"kind": "income", "amount": 85000, "category": "Salary",
                             "merchant": "Salary", "member": "Rahul", "account_id": bank}),
                        (2, {"kind": "expense", "amount": 22000, "category": "Rent",
-                            "merchant": "House rent", "member": "Asha", "account_id": bank})):
+                            "merchant": "House rent", "member": "Asha", "account_id": bank}),
+                       (5, {"kind": "expense", "amount": 6500, "category": "EMI",
+                            "merchant": "Scooter EMI", "member": "Rahul", "account_id": bank}),
+                       (10, {"kind": "expense", "amount": 799, "category": "Utilities",
+                             "merchant": "Internet", "member": "Asha", "account_id": bank})):
         db.save_recurring({"freq": "monthly", "day": day, "start": opening, "active": True,
                            "entry": entry}, path)
     db.run_recurring(today, path)

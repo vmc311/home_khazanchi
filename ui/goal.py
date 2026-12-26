@@ -5,6 +5,7 @@ import streamlit as st
 
 from core import db, plan
 from core.ledger import rupees
+from ui import parts
 from ui.common import Book, go
 
 
@@ -20,10 +21,10 @@ def screen(book: Book) -> None:
     total = plan.goal_total(goal, book.moves)
     st.subheader(goal["name"])
     with st.container(key="pane-goal"):
-        st.html(f'<div class="amount">{rupees(total)}</div>'
-                f'<div class="meter"><i style="width:{min(total / goal["target"], 1):.0%}"></i>'
-                f"</div><small>set aside of {rupees(goal['target'])}. Your plan is "
-                f"{rupees(plan.goal_per_month(goal))} a month.</small>")
+        share = total / goal["target"]
+        st.html(f"<small>Set aside</small>{parts.amount(total)}{parts.ticks(share)}"
+                + parts.ends(f"{min(share, 1):.0%} of {rupees(goal['target'])}",
+                             f"{rupees(plan.goal_per_month(goal))} a month"))
     with st.form("aside", clear_on_submit=True):
         amount = st.number_input("I set aside (₹)", 0, 9_999_999, step=100)
         who = st.selectbox("Who?", book.members)

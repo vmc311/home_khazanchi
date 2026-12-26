@@ -1,11 +1,12 @@
 """Speak or type, then check. Saving opens the entries page."""
 import hashlib
-import math
+from datetime import timedelta
 
 import streamlit as st
 
 import config
 from core import db, ledger, review, sarvam
+from ui import parts
 from ui.common import Book, entry_fields, go, plain, sarvam_call
 
 state = st.session_state
@@ -121,7 +122,7 @@ def screen(book: Book) -> None:
         return
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
-    st.subheader("What did you spend today?")
+    st.html(f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>')
     who = book.members[0]
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
@@ -161,7 +162,35 @@ def screen(book: Book) -> None:
                 result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today)
             start_check(book, result, "", "bill", who)
 
-    days = review.days_logged(book.expenses, book.quiet, review.monday_of(book.today))
-    st.progress(days / 7, text=f"This week: {days} of 7 days. Four days make a good week.")
-    if not math.isclose(book.expenses.amount.sum(), 0) and not (book.profile or {}).get("goal"):
+    ticket(book)
+    bills = ledger.upcoming(db.recurring(book.path), book.today)
+    if bills:
+        st.html(f'<div class="split" style="align-items:baseline"><h3 style="margin:0">Coming up</h3>'
+                f'<small>{ledger.rupees(sum(b["amount"] for b in bills))} planned</small></div>'
+                + parts.calendar_cards(bills))
+    if not book.expenses.empty and not (book.profile or {}).get("goal"):
         st.info("Good start. Now choose one goal. Open **More**. It takes one minute.")
+
+
+def ticket(book: Book) -> None:
+    """This week on one ticket. Tap a day to see it."""
+    monday = review.monday_of(book.today)
+    week = [monday + timedelta(days=i) for i in range(7)]
+    logged = review.logged(book.expenses, book.quiet)
+    days = review.days_logged(book.expenses, book.quiet, monday)
+    with st.container(key="pane-ticket"):
+        day = st.segmented_control(
+            "Day", week, default=book.today, key="week", label_visibility="collapsed",
+            format_func=lambda d: parts.day_label(d, book.today, logged)) or book.today
+        rows = book.expenses[book.expenses.spent_on == day.isoformat()]
+        name = "Today" if day == book.today else f"{day:%A}"
+        if day > book.today:
+            note = "This day is still to come."
+        elif not rows.empty:
+            note = f"{len(rows)} {'expense' if len(rows) == 1 else 'expenses'}"
+        else:
+            note = "No spend" if day.isoformat() in logged else "Nothing logged"
+        st.html(f'<div class="tear"></div><div class="split"><div><small>{name}, {day:%d %b}</small>'
+                f'{parts.amount(rows.amount.sum(), "mid")}<small>{note}</small></div>'
+                f'<div style="text-align:end"><div class="mid">{days} of 7 days</div>'
+                "<small>Four make a good week</small></div></div>")

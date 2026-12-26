@@ -60,7 +60,7 @@ def say(at, monkeypatch, rows, status="ok"):
 
 
 def test_opens_on_the_log_with_no_setup(app):
-    assert "What did you spend today?" in words(app)
+    assert "keeps count" in words(app)
 
 
 def test_voice_save_opens_the_entries(app, monkeypatch):
@@ -82,7 +82,7 @@ def test_missing_amount_stops_the_save(app, monkeypatch):
     press(app, "Save")
     assert "Fill in: amount" in words(app)
     press(app, "Cancel")
-    assert "What did you spend today?" in words(app)
+    assert "keeps count" in words(app)
 
 
 def test_remove_one_of_three_drafts(app, monkeypatch):

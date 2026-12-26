@@ -139,6 +139,15 @@ def weekly_range(df: pd.DataFrame, monday: date, cut: int) -> dict | None:
     return {"low": down(usual * (1 - cut / 100)), "high": down(usual)}
 
 
+def last_weeks(df: pd.DataFrame, monday: date) -> list[tuple[date, float]]:
+    """Total of all groups in this week and up to four weeks before it."""
+    out = []
+    for w in [*reversed(_history(df, monday)), monday]:
+        rows = in_week(df, w)
+        out.append((w, float(rows[rows.group.notna()].amount.sum())))
+    return out
+
+
 def step_result(df: pd.DataFrame, monday: date, previous: dict | None, days: int) -> dict | None:
     """Did the group fall after the family chose it as last week's step?"""
     if not previous:
@@ -210,7 +219,8 @@ def fact_after_save(df: pd.DataFrame, new_ids: list[int], today: date) -> str:
         amount = float(grouped[grouped.group == group].amount.max())
         return (f"If you spend ₹{amount:,.0f} on {group.lower()} every week, "
                 f"it is about ₹{amount * 52:,.0f} a year.")
-    return f"This week so far: ₹{week.amount.sum():,.0f} in {len(week)} expenses."
+    return (f"This week so far: ₹{week.amount.sum():,.0f} in {len(week)} "
+            f"{'expense' if len(week) == 1 else 'expenses'}.")
 
 
 def delivery_orders(df: pd.DataFrame, today: date) -> tuple[int, float]:

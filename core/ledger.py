@@ -1,4 +1,6 @@
 """Sums for the entries page. Plain Python, no AI."""
+from datetime import date, timedelta
+
 import pandas as pd
 
 
@@ -64,6 +66,22 @@ def who_spent(expenses: pd.DataFrame) -> pd.DataFrame:
     table["Total"] = table.sum(axis=1)
     table.columns.name = table.index.name = None
     return table.sort_values("Total", ascending=False)
+
+
+def upcoming(recurring: list[dict], today: date, days: int = 31, most: int = 3) -> list[dict]:
+    """The next monthly bills. Daily ones and income would only fill the space."""
+    out = []
+    for r in recurring:
+        if not r["active"] or r["freq"] != "monthly" or r["entry"]["kind"] != "expense":
+            continue
+        first = max(date.fromisoformat(r["start"]), today + timedelta(days=1))
+        day = next((d for d in (first + timedelta(days=i) for i in range(31))
+                    if d.day == r["day"]), None)
+        if day and day <= today + timedelta(days=days):
+            e = r["entry"]
+            out.append({"day": day, "amount": e["amount"],
+                        "name": e.get("merchant") or e.get("note") or e["category"]})
+    return sorted(out, key=lambda x: x["day"])[:most]
 
 
 def missing(row: dict, accounts: list[dict]) -> list[str]:

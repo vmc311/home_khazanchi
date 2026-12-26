@@ -10,6 +10,7 @@ import streamlit as st
 
 import config
 from core import db, ledger, review, store
+from ui import parts
 
 PAGES = {"Log": "mic", "Entries": "receipt_long", "Review": "water_drop", "Goal": "savings",
          "More": "tune"}
@@ -105,8 +106,7 @@ def esc(text) -> str:
 
 def pair(name: str, amount: float, note: str = "", share: float | None = None) -> str:
     """One line of HTML: a name, an amount, and an optional level."""
-    meter = "" if share is None else (
-        f'<div class="meter"><i style="width:{min(max(share, 0), 1):.0%}"></i></div>')
+    meter = "" if share is None else parts.ticks(share, small=True)
     small = f"<small>{esc(note)}</small>" if note else ""
     return (f'<div style="padding-block:8px"><div class="pair"><span>{esc(name)}</span>'
             f"<b>{ledger.rupees(amount)}</b></div>{meter}{small}</div>")

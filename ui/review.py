@@ -7,6 +7,7 @@ import streamlit as st
 
 import config
 from core import db, ledger, review, sarvam, speech
+from ui import parts
 from ui.common import Book, go, pair, sarvam_call
 
 state = st.session_state
@@ -75,6 +76,13 @@ def screen(book: Book) -> None:
         if not running:
             voice_button("Listen in Tamil", script, "hear_review")
 
+    weeks_seen = review.last_weeks(review.tag(book.expenses), week)
+    if len(weeks_seen) > 1:
+        st.subheader("Week by week")
+        with st.container(key="pane-coins"):
+            st.html(parts.coins([(f"{w:%d %b}", v) for w, v in weeks_seen]))
+            st.caption("Delivery, cabs, eating out, shopping and fun. Gold is this review.")
+
     st.subheader("Where money leaked")
     with st.container(key="pane-leaks"):
         if not facts["leaks"]:
@@ -97,9 +105,10 @@ def screen(book: Book) -> None:
     if facts["range"]:
         low, high = facts["range"]["low"], facts["range"]["high"]
         st.subheader("Weekly range")
-        st.write(f"{ledger.rupees(low)} to {ledger.rupees(high)} for delivery, cabs, eating out, "
-                 f"shopping and fun. This week: about "
-                 f"{ledger.rupees(round(facts['group_total'], -2))}.")
+        about = round(facts["group_total"], -2)
+        st.html(parts.ticks(about / max(high, about)) + parts.ends(
+            f"This week: about {ledger.rupees(about)}",
+            f"Range: {ledger.rupees(low)} to {ledger.rupees(high)}"))
         st.caption("Money you do not spend can go to your goal.")
     with st.expander("How does the app work this out?"):
         st.write("- **Usual** is the middle value of your last four weeks.\n"

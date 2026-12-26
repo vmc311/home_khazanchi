@@ -59,10 +59,10 @@ def recurring(book: Book) -> None:
             name = e.get("merchant") or e.get("note") or e.get("category") or "Transfer"
             when = "Every day" if r["freq"] == "daily" else f"Day {r['day']} of each month"
             small = when + ("" if r["active"] else " · Paused")
-            icon = config.ICONS.get(e.get("category") or "transfer", "sell")
+            icon = config.ICONS.get(e.get("category") or "transfer", config.PLAIN_ICON)
             if st.button(f"**{plain(name)}** *{plain(ledger.rupees(e['amount']))}* "
                          f":small[{plain(small)}]", key=f"recurring-{r['id']}",
-                         icon=f":material/{icon}:", width="stretch"):
+                         icon=icon, width="stretch"):
                 recurring_form(book, r)
 
 
