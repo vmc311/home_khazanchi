@@ -7,8 +7,9 @@ import streamlit as st
 
 import config
 from core import db, ledger, review, sarvam, speech
+from core import facts as told
 from ui import parts
-from ui.common import Book, go, pair, sarvam_call
+from ui.common import Book, go, pair, plain, sarvam_call
 
 state = st.session_state
 DEMO_AUDIO = Path(__file__).parent.parent / "assets" / "audio"
@@ -58,7 +59,9 @@ def screen(book: Book) -> None:
     running = week == current and not sunday
 
     previous = db.load_step(week - timedelta(days=7), book.path)
-    facts = review.facts(book.expenses, week, book.profile or {}, book.quiet, book.moves, previous)
+    known = db.facts(book.path)
+    facts = review.facts(book.expenses, week, book.profile or {}, book.quiet, book.moves, previous,
+                         told.kept(known), told.once(known, book.expenses))
     choices = review.steps(facts)
     chosen = db.load_step(week, book.path)
     if chosen:
@@ -90,6 +93,11 @@ def screen(book: Book) -> None:
             st.write("No large leak this week.")
         st.html("".join(pair(f"💧 {x['group']}", x["amount"], speech.leak_text(x))
                         for x in facts["leaks"]) or "<span></span>")
+        if facts["once"]:
+            st.caption(f"{plain(ledger.rupees(facts['once']))} is not in this list. "
+                       "You told me that it was one time.")
+        if keep := [x["group"].lower() for x in facts["leaks"] if x["group"] in facts["kept"]]:
+            st.caption(f"You want to keep {' and '.join(keep)}, so I offer no step for it.")
 
     if choices and not running:
         st.subheader("One step for next week")

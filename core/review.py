@@ -160,15 +160,22 @@ def step_result(df: pd.DataFrame, monday: date, previous: dict | None, days: int
 
 
 def steps(facts: dict) -> list[dict]:
-    """One possible step for each leak. The value is one average order."""
+    """One possible step for each leak. The value is one average order.
+
+    A group that the family wants to keep stays in the leaks, but it is never a step."""
     return [{"group": x["group"], "before": x["week"], "value": round(x["week"] / x["orders"])}
-            for x in facts["leaks"]]
+            for x in facts["leaks"] if x["group"] not in facts.get("kept", ())]
 
 
 def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = frozenset(),
-          moves: list[dict] = (), previous: dict | None = None) -> dict:
-    """Everything that the screen shows and the voice says."""
+          moves: list[dict] = (), previous: dict | None = None,
+          kept: set[str] = frozenset(), once: set[int] = frozenset()) -> dict:
+    """Everything that the screen shows and the voice says.
+
+    kept: groups that are never a step. once: ids of one-time expenses. They stay in every
+    total, but a leak, a win and a step compare the week without them."""
     df = tag(df)
+    calm = df[~df.id.isin(once)] if once else df
     week = in_week(df, monday)
     days = days_logged(df, set(quiet), monday)
     end = (monday + timedelta(days=6)).isoformat()
@@ -177,9 +184,11 @@ def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = froze
         "week_start": monday.isoformat(), "days": days, "partial": days < FULL_WEEK,
         "total": round(float(week.amount.sum())),
         "group_total": round(float(week[week.group.notna()].amount.sum())),
-        "leaks": leaks(df, monday), "win": win(df, monday, days, aside),
+        "leaks": leaks(calm, monday), "win": win(calm, monday, days, aside),
         "range": weekly_range(df, monday, profile.get("cut", 15)),
-        "last_step": step_result(df, monday, previous, days),
+        "last_step": step_result(calm, monday, previous, days),
+        "kept": sorted(kept),
+        "once": round(float(week[week.id.isin(once) & week.group.notna()].amount.sum())),
     }
     out["step"] = next(iter(steps(out)), None)
     return out
