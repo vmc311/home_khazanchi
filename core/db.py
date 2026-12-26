@@ -48,7 +48,13 @@ V2 = (
     "start TEXT NOT NULL, done_until TEXT, active INTEGER NOT NULL DEFAULT 1, "
     "entry TEXT NOT NULL)",
 )
-STEPS = ((*BASE, *V1), V2)       # step n brings the file to version n + 1
+V3 = (
+    "CREATE TABLE wishes (id INTEGER PRIMARY KEY, asked_on TEXT NOT NULL, item TEXT NOT NULL, "
+    "entry TEXT NOT NULL, answer TEXT)",
+    "CREATE TABLE usage (id INTEGER PRIMARY KEY, day TEXT NOT NULL, call TEXT NOT NULL, "
+    "ms INTEGER NOT NULL, rupees REAL NOT NULL, detail TEXT NOT NULL)",
+)
+STEPS = ((*BASE, *V1), V2, V3)       # step n brings the file to version n + 1
 
 
 def _now() -> str:
@@ -290,3 +296,44 @@ def run_recurring(today: date, path: str, look_back: int = 62) -> int:
                         (today.isoformat(), r["id"]))
             con.execute("COMMIT")
     return added
+
+
+# ---- wish list: things the family chose to sleep on ----
+
+def add_wish(item: str, entry: dict, day: date, path: str) -> int:
+    return _run(path, "INSERT INTO wishes (asked_on, item, entry) VALUES (?,?,?)",
+                (day.isoformat(), item, json.dumps(entry)))
+
+
+def open_wishes(path: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        return [{"id": i, "asked_on": d, "item": t, "entry": json.loads(e)}
+                for i, d, t, e in con.execute(
+                    "SELECT id, asked_on, item, entry FROM wishes WHERE answer IS NULL ORDER BY id")]
+
+
+def answer_wish(wish_id: int, answer: str, path: str) -> None:
+    """answer: bought or dropped. This shows how often waiting helps."""
+    _run(path, "UPDATE wishes SET answer = ? WHERE id = ?", (answer, wish_id))
+
+
+# ---- what Sarvam cost ----
+
+def add_usage(lines: list[dict], day: date, path: str) -> None:
+    with closing(connect(path)) as con:
+        con.executemany("INSERT INTO usage (day, call, ms, rupees, detail) VALUES (?,?,?,?,?)",
+                        [(day.isoformat(), x["call"], x["ms"], x["rupees"], x["detail"])
+                         for x in lines])
+
+
+def usage(path: str, month: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        return [{"call": c, "times": n, "rupees": r, "ms": m} for c, n, r, m in con.execute(
+            "SELECT call, COUNT(*), SUM(rupees), AVG(ms) FROM usage WHERE day LIKE ? "
+            "GROUP BY call ORDER BY 3 DESC", (month + "%",))]
+
+
+def calls_today(call: str, day: date, path: str) -> int:
+    with closing(connect(path)) as con:
+        return con.execute("SELECT COUNT(*) FROM usage WHERE day = ? AND call = ?",
+                           (day.isoformat(), call)).fetchone()[0]

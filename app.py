@@ -7,12 +7,13 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import entries, goal, log, more, review, theme
+from ui import entries, goal, live, log, more, review, theme
 from ui.common import PAGES, Book, forget
 
 load_dotenv()
 state = st.session_state
-today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+now = datetime.now(ZoneInfo("Asia/Kolkata"))
+today = now.date()
 st.set_page_config(page_title=config.APP_NAME, page_icon="🪙")
 theme.apply()
 
@@ -49,10 +50,18 @@ if state.get("last_page") != page:
     theme.scroll_up(page)
 state.last_page = page
 
-book = Book(path, token, today, is_demo)
+book = Book(path, token, today, is_demo, now.hour)
 if is_demo:
     st.caption("Demo book. Every name and amount is made up.")
 elif book.entries.empty and page == "Log":
     st.caption(config.TAGLINE)
+
+if state.get("live") and is_demo:
+    live.screen(book)
+    st.stop()
+if is_demo and page == "Log" and st.button("See live scenarios", icon=":material/bolt:",
+                                           width="stretch"):
+    state.live = True
+    st.rerun()
 
 {"Log": log, "Entries": entries, "Review": review, "Goal": goal, "More": more}[page].screen(book)

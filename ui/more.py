@@ -7,7 +7,7 @@ import streamlit as st
 import config
 import onboarding
 from core import books, db, demo, ledger, reminder
-from ui.common import Book, entry_fields, forget, plain
+from ui.common import Book, entry_fields, forget, pair, plain
 from ui.log import blank
 
 state = st.session_state
@@ -136,6 +136,17 @@ def screen(book: Book) -> None:
                                          "" if books.is_local() or book.is_demo else link),
                        "khazanchi.ics", "text/calendar", width="stretch")
     export(book)
+
+    used = db.usage(book.path, book.today.strftime("%Y-%m"))
+    if used:
+        st.subheader("Sarvam use this month")
+        names = {"hear": "Hearing", "read": "Reading", "word": "Answers", "speak": "Speaking",
+                 "bill": "Bill photos"}
+        with st.container(key="pane-usage"):
+            st.html("".join(pair(names.get(x["call"], x["call"]), x["rupees"],
+                                 f"{x['times']} calls, {x['ms'] / 1000:.1f} seconds each")
+                            for x in used))
+        st.caption("Our estimate from Sarvam's list prices, before GST.")
 
     st.subheader("Privacy")
     st.write("Sarvam receives your voice, your text and your bill photos to read them. It also "

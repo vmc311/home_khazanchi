@@ -14,13 +14,14 @@ state = st.session_state
 DEMO_AUDIO = Path(__file__).parent.parent / "assets" / "audio"
 
 
-def voice_button(label: str, script: str, key: str) -> None:
+def voice_button(label: str, script: str, key: str, book: Book | None = None) -> None:
     """Speak only after a tap, because other people may be in the room."""
     name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{script}".encode()).hexdigest()
     ready = DEMO_AUDIO / f"{name[:24]}.mp3"
     if st.button(label, key=key, icon=":material/volume_up:"):
         if name not in state:
-            sound = ready.read_bytes() if ready.exists() else sarvam_call(sarvam.speak, script)
+            sound = ready.read_bytes() if ready.exists() else sarvam_call(
+                sarvam.speak, script, book=book)
             if sound:
                 state[name] = sound
         if name in state:
@@ -74,7 +75,7 @@ def screen(book: Book) -> None:
         if facts["last_step"] and not running:
             st.write(speech.last_step_text(facts["last_step"]))
         if not running:
-            voice_button("Listen in Tamil", script, "hear_review")
+            voice_button("Listen in Tamil", script, "hear_review", book)
 
     weeks_seen = review.last_weeks(review.tag(book.expenses), week)
     if len(weeks_seen) > 1:

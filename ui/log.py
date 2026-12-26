@@ -5,8 +5,8 @@ from datetime import timedelta
 import streamlit as st
 
 import config
-from core import db, ledger, review, sarvam
-from ui import parts
+from core import daily, db, ledger, review, sarvam
+from ui import ask, parts
 from ui.common import Book, entry_fields, go, plain, sarvam_call
 
 state = st.session_state
@@ -120,6 +120,10 @@ def screen(book: Book) -> None:
     if "drafts" in state:
         check(book)
         return
+    if "ask" in state:
+        ask.screen(book)
+        return
+    ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
     st.html(f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>')
@@ -127,23 +131,25 @@ def screen(book: Book) -> None:
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
                                    key=f"who{'|'.join(book.members)}") or who
-    audio = st.audio_input("Tap, speak, then tap again. Up to 30 seconds.", sample_rate=16000,
+    audio = st.audio_input("Tell me what you spent, or ask before you buy.", sample_rate=16000,
                            key=f"audio{form}")
-    typed = st.text_input("Or type it", placeholder="auto ku 80, Swiggy la 450",
+    typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
                           key=f"typed{form}")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
                "accounts": [a["name"] for a in book.accounts], "members": book.members}
-    if st.button("Read my expenses", type="primary", width="stretch"):
+    if st.button("Tell Khazanchi", type="primary", width="stretch"):
         heard, source = typed.strip(), "text"
         if audio:
             data, source = audio.getvalue(), "voice"
             key = hashlib.sha256(data).hexdigest()      # one recording is paid for once
             if key not in state:
-                if text := sarvam_call(sarvam.transcribe, data):
+                if text := sarvam_call(sarvam.transcribe, data, book=book):
                     state[key] = text
             heard = state.get(key, "")
         if heard:
-            result = sarvam_call(sarvam.parse_expenses, heard, book.today, **context)
+            result = sarvam_call(sarvam.parse_expenses, heard, book.today, book=book, **context)
+            if result and result.intent != "log":
+                ask.start(book, result, heard, who)
             start_check(book, result, heard, source, who)
         elif not audio:
             st.warning("Speak or type an expense first.")
@@ -159,10 +165,17 @@ def screen(book: Book) -> None:
                                  key=f"bill{form}")
         if photo and st.button("Read this bill"):
             with st.spinner("Sarvam reads the bill. This can take 30 seconds."):
-                result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today)
+                result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today,
+                                     book=book)
             start_check(book, result, "", "bill", who)
 
     ticket(book)
+    if book.now >= daily.EVENING:
+        from ui.review import voice_button
+        text, tamil = daily.line(book.expenses, book.quiet, book.today)
+        with st.container(key="pane-evening"):
+            st.write(text)
+            voice_button("Hear it in Tamil", tamil, "hear_evening", book)
     bills = ledger.upcoming(db.recurring(book.path), book.today)
     if bills:
         st.html(f'<div class="split" style="align-items:baseline"><h3 style="margin:0">Coming up</h3>'

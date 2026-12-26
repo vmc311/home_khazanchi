@@ -68,7 +68,7 @@ def who_spent(expenses: pd.DataFrame) -> pd.DataFrame:
     return table.sort_values("Total", ascending=False)
 
 
-def upcoming(recurring: list[dict], today: date, days: int = 31, most: int = 3) -> list[dict]:
+def upcoming(recurring: list[dict], today: date, days: int = 31, most: int | None = 3) -> list[dict]:
     """The next monthly bills. Daily ones and income would only fill the space."""
     out = []
     for r in recurring:

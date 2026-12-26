@@ -1,5 +1,5 @@
 """Runs the real screens with a stand-in for Sarvam."""
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -47,16 +47,16 @@ def words(at):
     return text + " ".join(b.label for b in at.button)
 
 
-def say(at, monkeypatch, rows, status="ok"):
+def say(at, monkeypatch, rows, status="ok", intent="log", item=""):
     show(at, "Log")
 
     def parse(text, today, **context):
         return sarvam.ParseResult([{**ROW, "spent_on": (
             today - timedelta(days=r.pop("ago", 0))).isoformat(), **r} for r in
-            [dict(r) for r in rows]], status)
+            [dict(r) for r in rows]], status, intent, item)
     monkeypatch.setattr(sarvam, "parse_expenses", parse)
     at.text_input(key=f"typed{at.session_state['form']}").set_value("Swiggy la 450").run()
-    return press(at, "Read my expenses")
+    return press(at, "Tell Khazanchi")
 
 
 def test_opens_on_the_log_with_no_setup(app):
@@ -197,3 +197,68 @@ def test_voice_failure_still_shows_text(app, monkeypatch):
     press(app, "Listen in Tamil")
     assert "Sarvam did not answer" in words(app)
     assert "₹1,040" in words(app)
+
+
+HEADPHONES = {"amount": 4000.0, "category": "Shopping", "merchant": "Croma"}
+
+
+def test_ask_gives_facts_and_saves_nothing(app, monkeypatch):
+    app.session_state["view"] = "Demo family"
+    app.run()
+    before = len(db.load(book_path(app)))
+    say(app, monkeypatch, [HEADPHONES], intent="ask", item="headphones")
+    text = words(app)
+    assert "2 months of your plan for School fund" in text
+    assert ">₹</i>4,000" in text and "Wait one day" in text
+    monkeypatch.setattr(sarvam, "word_answer", lambda item, facts: "இதை வாங்காதீர்கள் [GOAL_TIME]")
+    monkeypatch.setattr(sarvam, "speak", lambda text, codec="mp3": b"sound")
+    press(app, "Hear it in Tamil")
+    assert "வாங்காதீர்கள்" not in words(app) and "முடிவு உங்களுடையது" in words(app)
+    assert len(db.load(book_path(app))) == before
+    press(app, "Buy it")
+    assert "Check before you save" in words(app)
+    press(app, "Save")
+    assert len(db.load(book_path(app))) == before + 1
+
+
+def test_wait_one_day_asks_again(app, monkeypatch):
+    say(app, monkeypatch, [HEADPHONES], intent="ask", item="headphones")
+    press(app, "Wait one day")
+    assert "Do you still want this?" not in words(app)
+    path = book_path(app)
+    entry = db.open_wishes(path)[0]
+    db._run(path, "UPDATE wishes SET asked_on = '2026-01-01' WHERE id = ?", (entry["id"],))
+    app.run()
+    assert "Do you still want this?" in words(app)
+    press(app, "Yes, I bought it")
+    assert "Check before you save" in words(app)
+    press(app, "Save")
+    assert db.load(path).spent_on.tolist() != ["2026-01-01"]
+    assert db.open_wishes(path) == []
+
+
+def test_missing_price_and_fixed_replies(app, monkeypatch):
+    say(app, monkeypatch, [{**HEADPHONES, "amount": None}], intent="ask", item="headphones")
+    assert "Show me the facts" in words(app)
+    press(app, "Close")
+    say(app, monkeypatch, [], intent="advice")
+    assert "SEBI" in words(app)
+    press(app, "Close")
+
+
+def test_live_scenarios_run(app, monkeypatch):
+    def parse(text, today, **context):
+        sarvam._note("read", 0, 0.02, "Sarvam-105B")
+        row = {**ROW, **HEADPHONES, "spent_on": today.isoformat()}
+        return sarvam.ParseResult([row], "ok", "ask", "headphones")
+    monkeypatch.setattr(sarvam, "parse_expenses", parse)
+    monkeypatch.setattr(sarvam, "word_answer", lambda item, facts: "இது [GOAL_TIME] பணம்.")
+    app.session_state["view"] = "Demo family"
+    app.run()
+    show(app, "Log")
+    press(app, "See live scenarios")
+    app.button(key="live3").click().run()
+    assert not app.exception, app.exception
+    assert "As expected." in words(app) and "Passed" in words(app)
+    app.button(key="live0").click().run()
+    assert "Not as expected" in words(app)

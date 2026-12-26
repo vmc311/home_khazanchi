@@ -1,12 +1,13 @@
 import json
 import sqlite3
 from datetime import date, time, timedelta
+from types import SimpleNamespace
 from types import SimpleNamespace as NS
 
 import pytest
 
 from ui import parts
-from core import books, db, demo, ledger, plan, reminder, review, sarvam, speech
+from core import advisor, books, daily, db, demo, ledger, plan, reminder, review, sarvam, speech
 
 TODAY = date(2026, 12, 27)          # a Sunday
 MON = date(2026, 12, 21)
@@ -333,3 +334,78 @@ def test_drawn_parts():
     assert drawn.count("<img") == 3 and "nan" not in drawn
     assert "<script" not in parts.calendar_cards(
         [{"day": TODAY, "amount": 1, "name": "<script>x</script>"}])
+
+
+# ---- ask before you buy ----
+
+GOAL = {"name": "School fund", "target": 60000, "saved": 12000, "months": 24}
+
+
+def ask(book, amount=4000.0, category="Shopping", merchant="Croma", item="headphones", bills=()):
+    return advisor.answer(item, {"amount": amount, "category": category, "merchant": merchant},
+                          db.load(book), GOAL, list(bills), TODAY)
+
+
+def test_ask_facts(book):
+    db.add([row(TODAY - timedelta(days=40), 1500, "Shopping", "Croma", note="headphones")],
+           "text", "Asha", book)
+    got = ask(book, bills=[{"day": TODAY + timedelta(days=6), "amount": 22000, "name": "Rent"},
+                           {"day": TODAY + timedelta(days=9), "amount": 5, "name": "Late"}])
+    text = " ".join(f["text"] for f in got.facts)
+    assert "2 months" in text and "₹22,000" in text and "₹1,500" in text and "40 days ago" in text
+    assert "Late" not in text and len(got.facts) == 3
+    assert not advisor.problem(advisor.fixed_script(got.facts), got.facts)
+
+
+def test_needs_are_never_slowed_down(book):
+    assert ask(book, 640.0, "Health", "", "medicine").kind == "need"
+    assert ask(book, 900.0, "Groceries", "Rice shop", "rice").kind == "need"
+    assert ask(book, 900.0, "Groceries", "Blinkit", "snacks").kind == "want"
+    assert ask(book, None).kind == "price"
+
+
+def test_wording_check():
+    facts = [advisor.about_goal(4000, GOAL)]
+    good = "இது [GOAL_TIME] சேமிப்புக்குச் சமம். முடிவு உங்களுடையது."
+    assert advisor.safe_script(good, facts) == (good, "")
+    for bad in ("", "இது நல்லது.", "[PRICE] அதிகம்.", good + " 500 ரூபாய்.", good + good,
+                "[GOAL_TIME] வீண் செலவு.", good + " நூறு ரூபாய்.", "This is [GOAL_TIME].",
+                good + " ₹", good + " [goal"):
+        script, why = advisor.safe_script(bad, facts)
+        assert why and script == advisor.fixed_script(facts), bad
+    spoken = advisor.fill(good, facts, voice=True)
+    assert "[" not in spoken and "இரண்டு மாத" in spoken
+
+
+def test_intents_are_read():
+    def read(intent, *items, item=""):
+        return sarvam.clean(json.dumps({"intent": intent, "item": item,
+                                        "expenses": list(items)}), TODAY)
+    got = read("ask", {**ITEM, "amount": 0, "spent_on": "2020-01-01"}, item="headphones")
+    assert (got.intent, got.item, got.rows[0]["amount"]) == ("ask", "headphones", None)
+    assert got.rows[0]["spent_on"] == TODAY.isoformat()
+    assert read("ask").rows[0]["amount"] is None
+    assert read("advice", ITEM).rows == []          # an entry cannot hide in another intent
+    assert read("nonsense", ITEM).intent == "log"
+
+
+def test_evening_line(book):
+    assert "Nothing logged" in daily.line(db.load(book), set(), TODAY)[0]
+    assert "No spend" in daily.line(db.load(book), {TODAY.isoformat()}, TODAY)[0]
+    db.add([row(TODAY, 450), row(TODAY, 80, "Transport", "Auto")], "text", "A", book)
+    text, tamil = daily.line(db.load(book), set(), TODAY)
+    assert text == "Today: ₹530 in 2 expenses. The largest was Swiggy, ₹450."
+    assert "ஐநூற்று முப்பது" in tamil
+
+
+def test_meter_counts_the_cost(monkeypatch):
+    usage = SimpleNamespace(prompt_tokens=1000, completion_tokens=400)
+    reply_ = SimpleNamespace(usage=usage, choices=[SimpleNamespace(
+        finish_reason="stop", message=SimpleNamespace(content=reply(ITEM)))])
+    monkeypatch.setattr(sarvam, "client", lambda: SimpleNamespace(
+        chat=SimpleNamespace(completions=lambda **k: reply_)))
+    lines = []
+    mark = sarvam.METER.set(lines)
+    sarvam.parse_expenses("x", TODAY)
+    sarvam.METER.reset(mark)
+    assert lines[0]["call"] == "read" and abs(lines[0]["rupees"] - 0.02) < 1e-9

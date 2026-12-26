@@ -85,7 +85,7 @@ def just_saved(book: Book) -> None:
                 st.write(done["fact"])
             spent = [r for r in done["rows"] if r["kind"] == "expense"]
             if spent:
-                voice_button("Hear it in Tamil", speech.saved_script(spent), "hear_saved")
+                voice_button("Hear it in Tamil", speech.saved_script(spent), "hear_saved", book)
             if len(new) and st.button("Undo this save", icon=":material/undo:"):
                 for i in done["ids"]:
                     db.soft_delete(i, book.path)

@@ -327,6 +327,7 @@ Things move only when something changes. Nothing loops while the person reads.
 - **Coin stacks.** Up to five weeks, oldest first.
 - **Entry row.** Icon, shop and amount on the first line. Category, account and person on the second line. A tap opens the edit form.
 - **Saved.** The category icon with a green check, the amount, then Undo and Log another.
+- **Answer before a purchase.** Item, price, up to three facts, then the choices. All choices look equal. A dark "Buy it" button would push the family.
 - **Leak row.** Drop, name, amount and reason. Three rows at most.
 - **Tab bar.** Glass capsule with five tabs: Log, Entries, Review, Goal, More.
 - **Buttons.** One dark button in a section. Other buttons are white paper.

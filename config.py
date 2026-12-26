@@ -47,4 +47,15 @@ STT_MODE = "translate"           # "translate" (English text) or "codemix"
 STT_LANGUAGE = "ta-IN"
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = "gokul_ta_narration"
-CALL_LIMIT = 30                  # Sarvam calls for each visit, to protect the credit
+CALL_LIMIT = 60                  # Sarvam calls for each visit, to protect the credit
+
+# Limits for one family in one day. The demo book has only the visit limit.
+DAILY_LIMITS = {"hear": 30, "ask": 10}
+
+# Categories that are needs. The app never slows down a need.
+NEEDS = {"Groceries", "Fuel", "Baby", "Rent", "EMI", "Utilities", "Health", "Education"}
+
+# Sarvam list prices in rupees, before GST. Checked on 26 Dec 2026:
+# https://docs.sarvam.ai/api/getting-started/pricing
+PRICES = {"hear_second": 0.49 / 60, "token_in": 10 / 1e6, "token_out": 25 / 1e6,
+          "speak_letter": 2 / 1000, "bill_page": 0.50}

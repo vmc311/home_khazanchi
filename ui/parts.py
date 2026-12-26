@@ -48,6 +48,8 @@ CSS = """
 .coins img{inline-size:min(100%,58px);block-size:auto;overflow:visible}
 .coins b{font-size:1rem;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .coins small{white-space:nowrap}.coins .now small{color:var(--ink)!important;font-weight:650}
+.points{list-style:none!important;margin:14px 0 0!important;padding:0!important}
+.points li{padding:10px 0;border-block-start:1px solid var(--line);line-height:1.4;margin:0!important;font-size:1.125rem}
 .done{display:grid;justify-items:center;text-align:center;gap:4px;padding-block:10px}
 .badge{position:relative;font-size:3.5rem;line-height:1.1}
 .badge img{position:absolute;inset-block-end:0;inset-inline-end:-12px;inline-size:28px;block-size:28px}
@@ -143,6 +145,10 @@ def coins(weeks: list[tuple[str, float]]) -> str:
         out += (f'<div class="{"now" if now else ""}"><b>{rupees(round(value))}</b>'
                 f"{coin_stack(number, now)}<small>{escape(label)}</small></div>")
     return f'<div class="coins">{out}</div>'
+
+
+def points(lines: list[str]) -> str:
+    return '<ul class="points">' + "".join(f"<li>{escape(x)}</li>" for x in lines) + "</ul>"
 
 
 def saved(icon: str, title: str, note: str) -> str:

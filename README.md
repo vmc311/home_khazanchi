@@ -20,6 +20,9 @@ Speak or type -> check -> entries -> Sunday review -> one step for next week
 - Counts days without punishment: "5 of 7 days", "No spend today" and "Welcome back"
 - Shows one nudge a week at most, on the 5th delivery order in 7 days
 - Reads the total from a bill photo
+- Answers a question before a purchase, with facts from the book and no verdict
+- Shows one fact about the day after 6 PM
+- Shows live scenarios in the demo book, with each Sarvam call, its time and its cost
 
 ## Sarvam products used
 
@@ -61,8 +64,8 @@ so download the CSV often.
 
     python -m pip install -r requirements-dev.txt
     python -m pytest                      # no key needed, no credit used
-    python check_tamil.py                 # 20 sentences, uses credit
-    python check_tamil.py voice_test      # also your recordings, 01.wav to 20.wav
+    python -m evals.run                   # scores the real models, uses credit
+    python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
     python make_demo_audio.py             # saves the demo voice for a safe demo
 
 ## Where things are
@@ -71,6 +74,9 @@ so download the CSV often.
 | --- | --- |
 | `app.py`, `ui/`, `onboarding.py` | Screens and glass style (see `DESIGN.md`) |
 | `config.py` | Names, shops, groups, voice and speech mode |
+| `core/advisor.py` | Ask before you buy: facts, fixed replies and the wording check |
+| `core/daily.py` | The evening line |
+| `evals/` | Test sentences with known answers, and the scorer |
 | `core/ledger.py` | Balances, totals and search |
 | `core/review.py` | Rules of the Sunday review |
 | `core/speech.py` | Tamil and English sentences |

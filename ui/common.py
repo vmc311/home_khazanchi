@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from core import db, ledger, review, store
+from core import db, ledger, review, sarvam, store
 from ui import parts
 
 PAGES = {"Log": "mic", "Entries": "receipt_long", "Review": "water_drop", "Goal": "savings",
@@ -22,6 +22,7 @@ class Book:
     token: str
     today: date
     is_demo: bool
+    now: int = 12              # hour of the day in India
     profile: dict | None = None
     entries: pd.DataFrame = None
     expenses: pd.DataFrame = None
@@ -73,12 +74,12 @@ def go(page: str) -> None:
 
 def forget() -> None:
     """Clear everything that belongs to one book."""
-    for key in ("drafts", "after_save", "undo", "nudge", "flash", "month"):
+    for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month"):
         st.session_state.pop(key, None)
 
 
-def sarvam_call(work, *args, **kwargs):
-    """Run one Sarvam request. Show a plain message if it cannot run."""
+def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None, **kwargs):
+    """Run one Sarvam request, note its cost, and show a plain message if it cannot run."""
     state = st.session_state
     if state.get("calls", 0) >= config.CALL_LIMIT:
         st.warning("This visit has used all its Sarvam calls. You can still fill in the form.")
@@ -86,12 +87,27 @@ def sarvam_call(work, *args, **kwargs):
     if not os.environ.get("SARVAM_API_KEY"):
         st.error("The Sarvam key is missing. Put it in the .env file.")
         return None
+    name = {"transcribe": "hear", "word_answer": "ask"}.get(getattr(work, "__name__", ""), "")
+    limit = config.DAILY_LIMITS.get(name)
+    if book and not book.is_demo and limit:
+        call = "word" if name == "ask" else name
+        if db.calls_today(call, book.today, book.path) >= limit:
+            st.warning("This book has reached its limit for today. You can still type.")
+            return None
     state.calls = state.get("calls", 0) + 1
+    lines: list = []
+    mark = sarvam.METER.set(lines)
     try:
         return work(*args, **kwargs)
     except Exception as exc:
         print("Sarvam call failed:", repr(exc))        # full detail stays in the server log
         st.error("Sarvam did not answer. Try again, or fill in the form by hand.")
+    finally:
+        sarvam.METER.reset(mark)
+        if meter is not None:
+            meter += lines
+        if book and lines:
+            db.add_usage(lines, book.today, book.path)
     return None
 
 
