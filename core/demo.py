@@ -1,68 +1,68 @@
-"""Made-up data for the two stories. Every name and amount is invented."""
+"""Made-up data for the demo family. Every name and amount is invented."""
 import os
-from datetime import date
+from datetime import date, timedelta
 
-from core import db, store
-from core.plan import last_month
+from core import db, review, store
 
 FAMILY = {
-    "kind": "Household", "space": "Asha and Rahul", "members": ["Asha", "Rahul"],
-    "income": 150000, "fixed": 55000, "focus": "Restaurants",
-    "focus_estimate": 6000, "cut": 25,
-    "goal": {"name": "Emergency fund", "target": 300000, "saved": 60000, "months": 18},
-}
-CLINIC = {
-    "kind": "Clinic", "space": "Dr. Meera's Dental Clinic", "members": ["Dr. Meera", "Front desk"],
-    "income": 300000, "fixed": 120000, "focus": "Business supplies",
-    "focus_estimate": 40000, "cut": 10,
-    "goal": {"name": "New dental chair", "target": 400000, "saved": 100000, "months": 12},
+    "space": "Asha and Rahul", "members": ["Asha", "Rahul"], "cut": 15,
+    "goal": {"name": "School fund", "target": 60000, "saved": 12000, "months": 24},
+    "moment": "After the baby sleeps",
 }
 
-# (month: 0 = this, 1 = last; day; amount; category; merchant; note; who; ledger)
-FAMILY_ROWS = [
-    (1, 3, 2400, "Restaurants", "Spice Court", "dinner", "Rahul", "Home"),
-    (1, 14, 2100, "Restaurants", "Cafe Lane", "brunch", "Asha", "Home"),
-    (1, 24, 1500, "Restaurants", "Spice Court", "takeaway", "Rahul", "Home"),
-    (1, 5, 2000, "Fuel", "BPCL pump", "petrol", "Rahul", "Home"),
-    (1, 19, 2000, "Fuel", "BPCL pump", "petrol", "Rahul", "Home"),
-    (1, 7, 3200, "Baby", "Little Store", "diapers", "Asha", "Home"),
-    (1, 9, 1800, "Health", "Child Clinic", "vaccination", "Asha", "Home"),
-    (1, 2, 9500, "Groceries", "Fresh Mart", "monthly groceries", "Asha", "Home"),
-    (0, 4, 1900, "Restaurants", "Spice Court", "dinner", "Rahul", "Home"),
-    (0, 16, 1300, "Restaurants", "Cafe Lane", "lunch", "Asha", "Home"),
-    (0, 6, 2000, "Fuel", "BPCL pump", "petrol", "Rahul", "Home"),
-    (0, 20, 2000, "Fuel", "BPCL pump", "petrol", "Rahul", "Home"),
-    (0, 8, 2900, "Baby", "Little Store", "diapers", "Asha", "Home"),
-    (0, 3, 9200, "Groceries", "Fresh Mart", "monthly groceries", "Asha", "Home"),
+F, Q, C = "Restaurants", "Groceries", "Transport"
+# One list for each week, oldest first: (weekday 0-6, amount, category, shop, member)
+WEEKS = [
+    [(0, 320, F, "Swiggy", "Rahul"), (4, 410, F, "Zomato", "Asha"),
+     (2, 210, Q, "Blinkit", "Asha"), (5, 260, Q, "Zepto", "Asha"), (3, 180, C, "Uber", "Rahul"),
+     (5, 900, "Shopping", "Local store", "Asha"), (6, 850, F, "Cafe Lane", "Rahul")],
+    [(1, 350, F, "Swiggy", "Rahul"), (5, 390, F, "Swiggy", "Asha"),
+     (2, 240, Q, "Blinkit", "Asha"), (3, 220, C, "Uber", "Rahul"),
+     (5, 700, "Shopping", "Local store", "Asha"), (6, 1100, F, "Spice Court", "Rahul")],
+    [(0, 300, F, "Zomato", "Rahul"), (4, 420, F, "Swiggy", "Asha"),
+     (1, 190, Q, "Zepto", "Asha"), (6, 230, Q, "Blinkit", "Asha"), (3, 200, C, "Ola", "Rahul"),
+     (5, 1000, "Shopping", "Local store", "Asha"), (6, 900, F, "Cafe Lane", "Rahul")],
+    [(2, 380, F, "Swiggy", "Rahul"), (5, 360, F, "Zomato", "Asha"),
+     (1, 220, Q, "Blinkit", "Asha"), (3, 210, C, "Uber", "Rahul"),
+     (4, 1400, "Shopping", "Local store", "Asha"), (6, 1000, F, "Spice Court", "Rahul")],
+    # the week under review
+    [(1, 300, "Shopping", "Local store", "Asha"),
+     (0, 340, F, "Swiggy", "Rahul"), (2, 450, F, "Swiggy", "Asha"), (3, 290, F, "Zomato", "Rahul"),
+     (5, 410, F, "Swiggy", "Asha"), (0, 180, Q, "Blinkit", "Asha"), (1, 240, Q, "Zepto", "Asha"),
+     (3, 160, Q, "Blinkit", "Rahul"), (4, 310, Q, "Blinkit", "Asha"), (2, 280, C, "Uber", "Rahul"),
+     (4, 350, C, "Uber", "Rahul"), (6, 900, F, "Cafe Lane", "Rahul")],
 ]
-CLINIC_ROWS = [
-    (1, 2, 12000, "Business supplies", "Vendor A", "gloves, 20 boxes at 600", "Front desk", "Business"),
-    (1, 12, 22000, "Business supplies", "Dental Lab", "crowns", "Dr. Meera", "Business"),
-    (1, 20, 9000, "Business supplies", "Vendor A", "composite", "Front desk", "Business"),
-    (1, 8, 4200, "Utilities", "Power company", "clinic electricity", "Front desk", "Business"),
-    (1, 15, 5000, "Fuel", "BPCL pump", "petrol", "Dr. Meera", "Home"),
-    (0, 2, 10400, "Business supplies", "Vendor B", "gloves, 20 boxes at 520", "Front desk", "Business"),
-    (0, 11, 18000, "Business supplies", "Dental Lab", "crowns", "Dr. Meera", "Business"),
-    (0, 9, 4100, "Utilities", "Power company", "clinic electricity", "Front desk", "Business"),
-    (0, 14, 5000, "Fuel", "BPCL pump", "petrol", "Dr. Meera", "Home"),
-]
-
-BOOKS = {
-    "Demo: young family": ("demo_family.db", FAMILY, FAMILY_ROWS),
-    "Demo: dental clinic": ("demo_clinic.db", CLINIC, CLINIC_ROWS),
-}
+EVERY_WEEK = [(0, 60, Q, "Milk", "Asha"), (2, 250, Q, "Vegetables", "Asha"),
+              (4, 120, C, "Auto", "Rahul"), (6, 60, Q, "Milk", "Rahul")]
 
 
-def build(name: str, today: date) -> str:
-    """Rebuild the demo file from scratch so the story always starts clean."""
-    path, profile, rows = BOOKS[name]
+def rows(today: date) -> list[dict]:
+    monday = review.review_week(today)
+    out = []
+    for i, week in enumerate(WEEKS):
+        start = monday - timedelta(weeks=len(WEEKS) - 1 - i)
+        out += [(start + timedelta(days=d), *rest) for d, *rest in week + EVERY_WEEK]
+    # a few expenses in the running week, up to yesterday
+    running = monday + timedelta(weeks=1)
+    out += [(running + timedelta(days=d), *rest) for d, *rest in EVERY_WEEK
+            if running + timedelta(days=d) < today]
+    return [{"spent_on": day.isoformat(), "amount": amount, "category": category,
+             "merchant": shop, "note": "", "member": member}
+            for day, amount, category, shop, member in sorted(out)]
+
+
+def build(path: str, today: date) -> None:
+    """Rebuild the demo from scratch, so the story always starts clean."""
     if os.path.exists(path):
         os.remove(path)
-    store.save_profile(profile, path)
-    for ago, day, amount, category, merchant, note, who, ledger in rows:
-        month = last_month(today) if ago else today.strftime("%Y-%m")
-        day = day if ago else min(day, today.day)
-        db.add([{"spent_on": f"{month}-{day:02d}", "amount": amount, "category": category,
-                 "merchant": merchant, "note": note, "ledger": ledger}],
-               "sample", who, False, path)
-    return path
+    store.save_profile(FAMILY, path)
+    db.add(rows(today), "sample", "Asha", path)
+    monday = review.review_week(today)
+    for weeks, amount in ((4, 500), (2, 500), (1, 1000)):
+        db.add_goal_move(amount, monday - timedelta(weeks=weeks), "Asha", path)
+    # the step that the family chose one week before the review
+    before = monday - timedelta(weeks=1)
+    df = db.load(path)
+    facts = review.facts(df, before, FAMILY)
+    facts["step"] = next(s for s in review.steps(facts) if s["group"] == "Shopping")
+    db.save_review(before, facts, "", path)
