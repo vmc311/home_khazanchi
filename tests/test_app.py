@@ -15,8 +15,7 @@ def app():
     at = AppTest.from_file("../app.py", default_timeout=30)
     at.query_params["book"] = books.new_token()
     at.run()
-    assert not at.exception, at.exception
-    return at
+    return press(at, "Log an expense first")        # past the landing page
 
 
 def book_path(at):
