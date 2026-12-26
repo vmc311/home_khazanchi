@@ -1,22 +1,75 @@
 # Home Khazanchi
 
-A family's accountant: record spends by voice or text in a shared book.
+Say what you spent, in your own language. Every Sunday, hear where your money leaked.
 Sarvam Year-End Hackathon, "Save More Money" track.
 
-## Sarvam products used
-- Saaras v4 (speech to English text)
-- Sarvam-105B (turns text into categorised expenses)
+```
+Speak or type -> check and save -> hear it back -> Sunday review -> one step for next week
+```
 
-## Run on Windows
+## What it does
+
+- Reads several expenses from one mixed Tamil and English sentence
+- Shows every row for a check before it saves, with edit, delete and undo
+- Gives a Sunday review: one win, up to three leaks, one step. Tamil voice and English text.
+- Checks last week's step in the next review
+- Keeps one goal with a photo. The family records what it sets aside.
+- Counts days without punishment: "5 of 7 days", "No spend today" and "Welcome back"
+- Shows one nudge a week at most, on the 5th delivery order in 7 days
+- Reads the total from a bill photo
+
+## Sarvam products used
+
+| Product | Job |
+| --- | --- |
+| Saaras v4 | Speech to text |
+| Sarvam-105B | Text to expense rows |
+| Bulbul v4 Flash | Speaks the review and the saved expenses in Tamil |
+| Sarvam Vision (Doc AI) | Reads bill photos |
+
+Python does all the sums. No model decides a number in the review.
+
+## Run on your computer (Windows)
+
     py -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt
     copy .env.example .env            (then paste your key into .env)
+    .venv\Scripts\python check_setup.py
     .venv\Scripts\python -m streamlit run app.py
 
 On Mac or Linux use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 
-## Status
-- [x] Day 1: voice or text to reviewed, saved expenses in a shared book
+If you have an older `.env`, add the line `LOCAL_MODE=1`. The app then opens your old
+`expenses.db`. It updates that file once, so keep a copy first. Private and Business rows stay
+in the file, but this version does not show them.
 
-## Coming soon
-- One dashboard for investments, net worth, cards and liabilities
+## Put it online
+
+A phone allows the microphone only on an HTTPS address.
+
+1. On Streamlit Community Cloud, choose this repo, the branch and `app.py`.
+2. In Secrets, add `SARVAM_API_KEY = "..."`. Do not add `LOCAL_MODE`.
+
+Each visitor gets a separate book, named by a random code in the page link. The link works like
+a key: anyone who has it can open the book. The app has no login yet. The host can lose files,
+so download the CSV often.
+
+## Test
+
+    python -m pip install -r requirements-dev.txt
+    python -m pytest                      # no key needed, no credit used
+    python check_tamil.py                 # 20 sentences, uses credit
+    python check_tamil.py voice_test      # also your recordings, 01.wav to 20.wav
+    python make_demo_audio.py             # saves the demo voice for a safe demo
+
+## Where things are
+
+| File | Job |
+| --- | --- |
+| `app.py`, `onboarding.py` | Screens |
+| `config.py` | Names, shops, groups, voice and speech mode |
+| `core/review.py` | Rules of the Sunday review |
+| `core/speech.py` | Tamil and English sentences |
+| `core/sarvam.py` | All Sarvam calls |
+| `core/db.py`, `core/store.py`, `core/books.py` | The book files |
+| `core/demo.py` | Made-up demo family |
