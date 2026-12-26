@@ -6,7 +6,7 @@ import streamlit as st
 
 import config
 from core import daily, db, ledger, review, sarvam
-from ui import ask, parts
+from ui import ask, parts, question
 from ui.common import Book, entry_fields, go, plain, sarvam_call
 
 state = st.session_state
@@ -124,6 +124,7 @@ def screen(book: Book) -> None:
         ask.screen(book)
         return
     ask.wishes(book)
+    question.card(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
     st.html(f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>')

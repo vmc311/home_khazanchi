@@ -54,7 +54,14 @@ V3 = (
     "CREATE TABLE usage (id INTEGER PRIMARY KEY, day TEXT NOT NULL, call TEXT NOT NULL, "
     "ms INTEGER NOT NULL, rupees REAL NOT NULL, detail TEXT NOT NULL)",
 )
-STEPS = ((*BASE, *V1), V2, V3)       # step n brings the file to version n + 1
+V4 = (
+    "CREATE TABLE facts (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL, "
+    "value TEXT NOT NULL, said_on TEXT NOT NULL, UNIQUE (kind, subject))",
+    # key names the gap, so the app never asks the same question twice
+    "CREATE TABLE questions (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, "
+    "asked_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', answer TEXT NOT NULL DEFAULT '')",
+)
+STEPS = ((*BASE, *V1), V2, V3, V4)       # step n brings the file to version n + 1
 
 
 def _now() -> str:
@@ -337,3 +344,43 @@ def calls_today(call: str, day: date, path: str) -> int:
     with closing(connect(path)) as con:
         return con.execute("SELECT COUNT(*) FROM usage WHERE day = ? AND call = ?",
                            (day.isoformat(), call)).fetchone()[0]
+
+
+# ---- facts: what the family told us about its home ----
+
+def save_fact(kind: str, subject: str, value: str, day: date, path: str) -> None:
+    """One value for each kind and subject. A new answer replaces the old one."""
+    _run(path, "INSERT INTO facts (kind, subject, value, said_on) VALUES (?,?,?,?) "
+               "ON CONFLICT (kind, subject) DO UPDATE SET value = excluded.value, "
+               "said_on = excluded.said_on", (kind, subject, value, day.isoformat()))
+
+
+def facts(path: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        return [{"id": i, "kind": k, "subject": s, "value": v, "said_on": d}
+                for i, k, s, v, d in con.execute(
+                    "SELECT id, kind, subject, value, said_on FROM facts ORDER BY kind, subject")]
+
+
+def delete_fact(fact_id: int, path: str) -> None:
+    _run(path, "DELETE FROM facts WHERE id = ?", (fact_id,))
+
+
+# ---- questions: one gap a day ----
+
+def add_question(key: str, day: date, path: str) -> None:
+    _run(path, "INSERT OR IGNORE INTO questions (key, asked_on) VALUES (?,?)",
+         (key, day.isoformat()))
+
+
+def questions(path: str) -> list[dict]:
+    """Newest first. status is open, answered or skipped."""
+    with closing(connect(path)) as con:
+        return [{"id": i, "key": k, "asked_on": d, "status": s, "answer": a}
+                for i, k, d, s, a in con.execute(
+                    "SELECT id, key, asked_on, status, answer FROM questions "
+                    "ORDER BY asked_on DESC, id DESC")]
+
+
+def close_question(key: str, status: str, answer: str, path: str) -> None:
+    _run(path, "UPDATE questions SET status = ?, answer = ? WHERE key = ?", (status, answer, key))

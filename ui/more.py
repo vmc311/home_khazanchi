@@ -7,6 +7,7 @@ import streamlit as st
 import config
 import onboarding
 from core import books, db, demo, ledger, reminder
+from ui import facts
 from ui.common import Book, entry_fields, forget, pair, plain
 from ui.log import blank
 
@@ -113,6 +114,7 @@ def screen(book: Book) -> None:
         st.rerun()
     st.subheader("Family and goal")
     onboarding.form(book.path, book.profile)
+    facts.section(book)
     recurring(book)
     categories(book)
 

@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import entries, goal, live, log, more, review, theme
+from ui import entries, goal, live, log, more, review, theme, welcome
 from ui.common import PAGES, Book, forget
 
 load_dotenv()
@@ -41,6 +41,11 @@ if state.get("ran") != (path, today):       # rent, EMIs and other entries that 
 if message := state.pop("flash", None):
     st.toast(message)
 
+book = Book(path, token, today, is_demo, now.hour)
+if welcome.needed(book):                    # a new family starts with a talk, without tabs
+    welcome.screen(book)
+    st.stop()
+
 if goto := state.pop("goto", None):
     state.page = goto
 page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
@@ -50,7 +55,6 @@ if state.get("last_page") != page:
     theme.scroll_up(page)
 state.last_page = page
 
-book = Book(path, token, today, is_demo, now.hour)
 if is_demo:
     st.caption("Demo book. Every name and amount is made up.")
 elif book.entries.empty and page == "Log":
