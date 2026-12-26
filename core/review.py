@@ -54,9 +54,15 @@ def in_week(df: pd.DataFrame, monday: date) -> pd.DataFrame:
     return between(df, monday, monday + timedelta(days=6))
 
 
+def logged(df: pd.DataFrame, quiet: set[str]) -> set[str]:
+    """Days when a person logged something. Automatic entries do not count."""
+    by_hand = df[df.recurring_id.isna()] if "recurring_id" in df else df
+    return set(by_hand.spent_on) | set(quiet)
+
+
 def days_logged(df: pd.DataFrame, quiet: set[str], monday: date) -> int:
     days = {(monday + timedelta(days=i)).isoformat() for i in range(7)}
-    return len(days & (set(df.spent_on) | quiet))
+    return len(days & logged(df, quiet))
 
 
 def _history(df: pd.DataFrame, monday: date) -> list[date]:
@@ -170,10 +176,15 @@ def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = froze
     return out
 
 
+def days_to_insights(expenses: pd.DataFrame, quiet: set[str]) -> int:
+    """Insights open after four logged days. Before that, there is too little to say."""
+    return max(FULL_WEEK - len(logged(expenses, quiet)), 0)
+
+
 # ---- small messages between reviews ----
 
 def last_logged(df: pd.DataFrame, quiet: set[str]) -> date | None:
-    days = set(df.spent_on) | quiet
+    days = logged(df, quiet)
     return date.fromisoformat(max(days)) if days else None
 
 

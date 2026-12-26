@@ -4,13 +4,16 @@ Say what you spent, in your own language. Every Sunday, hear where your money le
 Sarvam Year-End Hackathon, "Save More Money" track.
 
 ```
-Speak or type -> check and save -> hear it back -> Sunday review -> one step for next week
+Speak or type -> check -> entries -> Sunday review -> one step for next week
 ```
 
 ## What it does
 
 - Reads several expenses from one mixed Tamil and English sentence
-- Shows every row for a check before it saves, with edit, delete and undo
+- Shows every entry for a check before it saves, then opens the entries page
+- Keeps expenses, income and transfers by day, with search, filters, edit, delete and undo
+- Shows account balances, who spent what, category budgets and recurring entries
+- Opens the review only after four logged days
 - Gives a Sunday review: one win, up to three leaks, one step. Tamil voice and English text.
 - Checks last week's step in the next review
 - Keeps one goal with a photo. The family records what it sets aside.
@@ -66,8 +69,9 @@ so download the CSV often.
 
 | File | Job |
 | --- | --- |
-| `app.py`, `onboarding.py` | Screens |
+| `app.py`, `ui/`, `onboarding.py` | Screens and glass style (see `DESIGN.md`) |
 | `config.py` | Names, shops, groups, voice and speech mode |
+| `core/ledger.py` | Balances, totals and search |
 | `core/review.py` | Rules of the Sunday review |
 | `core/speech.py` | Tamil and English sentences |
 | `core/sarvam.py` | All Sarvam calls |

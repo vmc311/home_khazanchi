@@ -8,7 +8,10 @@ FAMILY = {
     "space": "Asha and Rahul", "members": ["Asha", "Rahul"], "cut": 15,
     "goal": {"name": "School fund", "target": 60000, "saved": 12000, "months": 24},
     "moment": "After the baby sleeps",
+    "budgets": {"Restaurants": 8000, "Groceries": 6000, "Shopping": 4000, "Transport": 3000},
 }
+ACCOUNTS = [("Family bank", "bank", "Asha", 40000), ("Credit card", "card", "Rahul", 0),
+            ("Cash", "cash", "Joint", 3000)]
 
 F, Q, C = "Restaurants", "Groceries", "Transport"
 # One list for each week, oldest first: (weekday 0-6, amount, category, shop, member)
@@ -56,8 +59,24 @@ def build(path: str, today: date) -> None:
     if os.path.exists(path):
         os.remove(path)
     store.save_profile(FAMILY, path)
-    db.add(rows(today), "sample", "Asha", path)
+    bank, card, cash = (db.save_account(
+        {"name": n, "kind": k, "last4": "", "holder": h, "opening": o}, path)
+        for n, k, h, o in ACCOUNTS)
+    paid_from = {"Milk": cash, "Vegetables": cash, "Auto": cash, "Swiggy": card, "Zomato": card}
+    entries = [{**r, "account_id": paid_from.get(r["merchant"], bank)} for r in rows(today)]
+    db.add(entries, "sample", "Asha", path)
     monday = review.review_week(today)
+    opening = (monday - timedelta(weeks=len(WEEKS) - 1)).isoformat()
+    for day, entry in ((1, {"kind": "income", "amount": 85000, "category": "Salary",
+                            "merchant": "Salary", "member": "Rahul", "account_id": bank}),
+                       (2, {"kind": "expense", "amount": 22000, "category": "Rent",
+                            "merchant": "House rent", "member": "Asha", "account_id": bank})):
+        db.save_recurring({"freq": "monthly", "day": day, "start": opening, "active": True,
+                           "entry": entry}, path)
+    db.run_recurring(today, path)
+    db.add([{"kind": "transfer", "amount": 2000, "spent_on": monday.isoformat(),
+             "account_id": bank, "to_account_id": cash, "member": "Asha",
+             "note": "Cash from ATM"}], "sample", "Asha", path)
     for weeks, amount in ((4, 500), (2, 500), (1, 1000)):
         db.add_goal_move(amount, monday - timedelta(weeks=weeks), "Asha", path)
     # the step that the family chose one week before the review

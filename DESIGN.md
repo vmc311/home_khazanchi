@@ -266,7 +266,7 @@ The layout is one column that floats on the water. Space groups things. Boxes do
 - Every target is at least 48px. Use larger padding for `(pointer: coarse)`.
 - Use logical properties such as `margin-inline` and `padding-block`.
 - Wide tables scroll inside their own box. The page never scrolls sideways.
-- All five tabs stay visible. Do not hide navigation behind a menu button.
+- All five tabs stay visible: Log, Entries, Review, Goal, More. Do not hide navigation behind a menu button.
 
 ## Elevation & Depth
 
@@ -336,7 +336,8 @@ Each component has a marked example in the preview page.
 - **Win line** → `@design/preview.html#win-line`. One sentence in the heading style. It always comes before the leaks.
 - **Step choice** → `@design/preview.html#step-choice`. Radio rows, then one button: "Keep this step".
 - **Kudam goal** → `@design/preview.html#kudam-goal`. The pot, the amount and the plan for a month.
-- **Tab bar** → `@design/preview.html#tab-bar`. Glass capsule with five tabs. The chosen tab has a pill, a heavier weight and `aria-current`.
+- **Entry row** → One button for each entry in `ui/entries.py`. Icon, shop and amount on the first line. Category, account and person on the second line. Days are the headings.
+- **Tab bar** → `@design/preview.html#tab-bar`. Glass capsule with five tabs: Log, Entries, Review, Goal, More. The chosen tab has a pill, a heavier weight and `aria-current`.
 - **Book switch** → `@design/preview.html#book-switch`. Two joined segments: "My book" and "Demo family".
 - **Buttons.** One `button-primary` in a section. In the dark theme it is pale water with ink text. Use `button-glass` for a second action only when the task needs it.
 - **Inputs.** The label sits above the field and stays visible. Use `inputmode="decimal"` for amounts. An error has an icon and a sentence, not only a color.

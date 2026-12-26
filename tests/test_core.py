@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from core import books, db, demo, plan, reminder, review, sarvam, speech
+from core import books, db, demo, ledger, plan, reminder, review, sarvam, speech
 
 TODAY = date(2026, 12, 27)          # a Sunday
 MON = date(2026, 12, 21)
@@ -233,3 +233,84 @@ def test_calendar_uses_india_time():
     text = reminder.calendar(time(21, 0), time(19, 0), date(2026, 12, 26))
     assert "DTSTART:20261227T153000Z" in text      # 9 PM in India
     assert "DTSTART:20261227T133000Z" in text      # the next Sunday, 7 PM in India
+
+
+# ---- the entries page ----
+
+def account(name, book, kind="bank", opening=0.0):
+    return db.save_account({"name": name, "kind": kind, "last4": "", "holder": "Asha",
+                            "opening": opening}, book)
+
+
+def test_balances_and_totals(book):
+    bank, card = account("Bank", book, opening=1000), account("Card", book, "card")
+    day = MON.isoformat()
+    db.add([
+        {"kind": "income", "amount": 5000, "spent_on": day, "category": "Salary",
+         "account_id": bank},
+        {"kind": "expense", "amount": 700, "spent_on": day, "category": "Fuel",
+         "account_id": card},
+        {"kind": "transfer", "amount": 500, "spent_on": day, "account_id": bank,
+         "to_account_id": card},
+        {"kind": "transfer", "amount": 200, "spent_on": day, "account_id": bank,
+         "to_member": "Rahul"},
+        {"kind": "expense", "amount": 50, "spent_on": day, "category": "Other"},
+    ], "text", "Asha", book)
+    entries = db.load_entries(book)
+    assert ledger.balances(entries, db.accounts(book)) == {bank: 5300, card: -200}
+    assert ledger.totals(entries) == {"expense": 750, "income": 5000}
+    assert db.load(book).amount.sum() == 750            # the review sees expenses only
+    assert len(ledger.search(entries, account=card)) == 2
+    assert len(ledger.search(entries, "fuel asha")) == 1
+    assert not db.delete_account(bank, book)
+
+
+def test_recurring_never_adds_twice(book):
+    entry = {"kind": "expense", "amount": 22000, "category": "Rent", "member": "Asha"}
+    db.save_recurring({"freq": "monthly", "day": 5, "start": "2026-11-01", "active": True,
+                       "entry": entry}, book)
+    assert db.run_recurring(TODAY, book) == 2           # 5 Nov and 5 Dec
+    assert db.run_recurring(TODAY, book) == 0
+    gone = int(db.load(book).id[0])
+    db.soft_delete(gone, book)
+    with sqlite3.connect(book) as con:                  # as if the partner's visit overlapped
+        con.execute("UPDATE recurring SET done_until = NULL")
+    con.close()
+    assert db.run_recurring(TODAY, book) == 0           # a deleted one does not come back
+    assert db.run_recurring(date(2027, 1, 5), book) == 1
+
+
+def test_automatic_entries_are_not_logged_days(book):
+    db.save_recurring({"freq": "daily", "day": None, "start": MON.isoformat(), "active": True,
+                       "entry": {"amount": 60, "category": "Groceries", "member": "Asha"}}, book)
+    assert db.run_recurring(TODAY, book) == 7
+    df = db.load(book)
+    assert review.days_logged(df, set(), MON) == 0
+    assert review.days_to_insights(df, set()) == 4
+
+
+def test_missing_fields():
+    assert ledger.missing({"kind": "expense", "amount": None}, []) == ["amount"]
+    assert ledger.missing({"kind": "expense", "amount": 5}, []) == []
+    same = {"kind": "transfer", "amount": 5, "account_id": 1, "to_account_id": 1}
+    assert ledger.missing(same, []) == ["to account or person"]
+    assert ledger.missing({**same, "to_account_id": 2}, []) == []
+
+
+def test_income_and_transfer_are_read():
+    got = sarvam.clean(reply(
+        {**ITEM, "kind": "income", "category": "Salary", "amount": 50000},
+        {**ITEM, "kind": "income", "category": "Fuel"},
+        {**ITEM, "kind": "transfer", "account": "Bank", "to_member": "Rahul"},
+        {**ITEM, "kind": "expense", "category": "Pets"}), TODAY,
+        ["Fuel", "Pets", "Salary"]).rows
+    assert [(r["kind"], r["category"]) for r in got] == [
+        ("income", "Salary"), ("income", "Other income"), ("transfer", ""), ("expense", "Pets")]
+    assert got[2]["to_member"] == "Rahul"
+
+
+def test_indian_grouping_and_months():
+    assert ledger.rupees(150000) == "₹1,50,000"
+    assert ledger.rupees(-425.5) == "−₹425.50"
+    assert ledger.shift("2026-01", -1) == "2025-12"
+    assert ledger.shift("2026-12", 1) == "2027-01"

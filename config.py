@@ -13,6 +13,20 @@ CATEGORIES = [
     "Other",                     # keep "Other" in the list
 ]
 
+INCOME = ["Salary", "Business", "Interest", "Refund", "Gift received", "Other income"]
+KINDS = {"expense": "Expense", "income": "Income", "transfer": "Transfer"}
+ACCOUNT_KINDS = {"bank": "Bank account", "card": "Credit card", "upi": "UPI or wallet",
+                 "cash": "Cash", "invest": "Investment"}
+ICONS = {
+    "Groceries": "shopping_basket", "Restaurants": "restaurant", "Transport": "local_taxi",
+    "Fuel": "local_gas_station", "Baby": "child_care", "Rent": "home", "EMI": "account_balance",
+    "Utilities": "bolt", "Shopping": "shopping_bag", "Health": "medical_services",
+    "Entertainment": "movie", "Travel": "flight", "Education": "school", "Salary": "payments",
+    "Business": "storefront", "Interest": "percent", "Refund": "undo", "Gift received": "redeem",
+    "bank": "account_balance", "card": "credit_card", "upi": "smartphone", "cash": "wallet",
+    "invest": "trending_up", "transfer": "swap_horiz",
+}                                # any other category gets a plain icon
+
 # Shop names decide the first three groups. Quick commerce is checked first,
 # so "Swiggy Instamart" is not counted as food delivery.
 SHOPS = {

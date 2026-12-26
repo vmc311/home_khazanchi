@@ -8,7 +8,8 @@ import pandas as pd
 
 from config import LEDGER
 
-COLUMNS = ["spent_on", "amount", "category", "merchant", "note", "fee", "member"]
+COLUMNS = ["spent_on", "amount", "category", "merchant", "note", "fee", "member",
+           "kind", "account_id", "to_account_id", "to_member"]
 
 BASE = (
     "CREATE TABLE IF NOT EXISTS expenses ("
@@ -31,6 +32,23 @@ V1 = (
     "CREATE TABLE quiet_days (day TEXT PRIMARY KEY, member TEXT NOT NULL)",
     "CREATE TABLE photo (id INTEGER PRIMARY KEY CHECK (id = 1), data BLOB NOT NULL)",
 )
+V2 = (
+    "ALTER TABLE expenses ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'",
+    "ALTER TABLE expenses ADD COLUMN account_id INTEGER",
+    "ALTER TABLE expenses ADD COLUMN to_account_id INTEGER",
+    "ALTER TABLE expenses ADD COLUMN to_member TEXT",
+    "ALTER TABLE expenses ADD COLUMN recurring_id INTEGER",
+    # one recurring entry on one day, even if both partners open the book together
+    "CREATE UNIQUE INDEX one_recurring_a_day ON expenses (recurring_id, spent_on) "
+    "WHERE recurring_id IS NOT NULL",
+    "CREATE TABLE accounts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, "
+    "last4 TEXT NOT NULL DEFAULT '', holder TEXT NOT NULL DEFAULT '', "
+    "opening REAL NOT NULL DEFAULT 0)",
+    "CREATE TABLE recurring (id INTEGER PRIMARY KEY, freq TEXT NOT NULL, day INTEGER, "
+    "start TEXT NOT NULL, done_until TEXT, active INTEGER NOT NULL DEFAULT 1, "
+    "entry TEXT NOT NULL)",
+)
+STEPS = ((*BASE, *V1), V2)       # step n brings the file to version n + 1
 
 
 def _now() -> str:
@@ -40,14 +58,14 @@ def _now() -> str:
 def connect(path: str) -> sqlite3.Connection:
     """Open the book and bring an old file up to date. Old rows are kept."""
     con = sqlite3.connect(path, timeout=10, isolation_level=None)
-    if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+    if con.execute("PRAGMA user_version").fetchone()[0] < len(STEPS):
         con.execute("BEGIN IMMEDIATE")
         try:
-            # check again: another visitor may have updated the file meanwhile
-            if con.execute("PRAGMA user_version").fetchone()[0] < 1:
-                for statement in (*BASE, *V1):
-                    con.execute(statement)
-                con.execute("PRAGMA user_version = 1")
+            # read again: another visitor may have updated the file meanwhile
+            version = con.execute("PRAGMA user_version").fetchone()[0]
+            for statement in (x for step in STEPS[version:] for x in step):
+                con.execute(statement)
+            con.execute(f"PRAGMA user_version = {len(STEPS)}")
             con.execute("COMMIT")
         except Exception:
             con.execute("ROLLBACK")
@@ -61,30 +79,48 @@ def _run(path: str, sql: str, params=()) -> int:
         return con.execute(sql, params).lastrowid
 
 
-# ---- expenses ----
+# ---- entries: expenses, income and transfers ----
+
+INSERT = ("INSERT {} INTO expenses (spent_on, amount, category, merchant, note, fee, source, "
+          "member, ledger, private, kind, account_id, to_account_id, to_member, recurring_id) "
+          "VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)")
+
+
+def _values(r: dict, source: str, member: str, recurring: int | None = None) -> tuple:
+    return (r["spent_on"], r["amount"], r.get("category", ""), r.get("merchant", ""),
+            r.get("note", ""), r.get("fee"), source, r.get("member") or member, LEDGER,
+            r.get("kind", "expense"), r.get("account_id"), r.get("to_account_id"),
+            r.get("to_member"), recurring)
+
 
 def add(rows: list[dict], source: str, member: str, path: str) -> list[int]:
-    ids = []
     with closing(connect(path)) as con:
         con.execute("BEGIN IMMEDIATE")
-        for r in rows:
-            ids.append(con.execute(
-                "INSERT INTO expenses (spent_on, amount, category, merchant, note, fee, "
-                "source, member, ledger, private) VALUES (?,?,?,?,?,?,?,?,?,0)",
-                (r["spent_on"], r["amount"], r["category"], r.get("merchant", ""),
-                 r.get("note", ""), r.get("fee"), source, r.get("member") or member, LEDGER),
-            ).lastrowid)
+        ids = [con.execute(INSERT.format(""), _values(r, source, member)).lastrowid for r in rows]
         con.execute("COMMIT")
     return ids
 
 
-def load(path: str) -> pd.DataFrame:
-    """Every shared home expense that is not deleted, newest first."""
+def load_entries(path: str) -> pd.DataFrame:
+    """Every shared entry that is not deleted, newest first."""
     with closing(connect(path)) as con:
-        return pd.read_sql(
-            "SELECT id, spent_on, amount, category, merchant, note, fee, member "
+        df = pd.read_sql(
+            "SELECT id, spent_on, amount, category, merchant, note, fee, member, kind, "
+            "account_id, to_account_id, to_member, recurring_id "
             "FROM expenses WHERE deleted_at IS NULL AND private = 0 AND ledger = ? "
             "ORDER BY spent_on DESC, id DESC", con, params=(LEDGER,))
+    for column in ("account_id", "to_account_id", "recurring_id"):
+        df[column] = df[column].astype("Int64")
+    return df
+
+
+def expenses_of(entries: pd.DataFrame) -> pd.DataFrame:
+    """Only money that left the family. Income and transfers are not spending."""
+    return entries[entries.kind == "expense"].reset_index(drop=True)
+
+
+def load(path: str) -> pd.DataFrame:
+    return expenses_of(load_entries(path))
 
 
 def hidden_count(path: str) -> int:
@@ -177,3 +213,80 @@ def nudged_recently(kind: str, today: date, path: str) -> bool:
     with closing(connect(path)) as con:
         return con.execute("SELECT 1 FROM nudges WHERE kind = ? AND fired_on >= ?",
                            (kind, since)).fetchone() is not None
+
+
+# ---- accounts ----
+
+def accounts(path: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        con.row_factory = sqlite3.Row
+        return [dict(r) for r in con.execute("SELECT * FROM accounts ORDER BY id")]
+
+
+def save_account(account: dict, path: str) -> int:
+    values = [account[k] for k in ("name", "kind", "last4", "holder", "opening")]
+    if account.get("id"):
+        _run(path, "UPDATE accounts SET name=?, kind=?, last4=?, holder=?, opening=? WHERE id=?",
+             (*values, account["id"]))
+        return account["id"]
+    return _run(path, "INSERT INTO accounts (name, kind, last4, holder, opening) "
+                      "VALUES (?,?,?,?,?)", values)
+
+
+def delete_account(account_id: int, path: str) -> bool:
+    """Refuse if an entry or a recurring entry still uses the account."""
+    if any(account_id in (r["entry"].get("account_id"), r["entry"].get("to_account_id"))
+           for r in recurring(path)):
+        return False
+    with closing(connect(path)) as con:
+        return con.execute(
+            "DELETE FROM accounts WHERE id = ? AND NOT EXISTS (SELECT 1 FROM expenses "
+            "WHERE deleted_at IS NULL AND ? IN (account_id, to_account_id))",
+            (account_id, account_id)).rowcount == 1
+
+
+# ---- recurring entries ----
+
+def recurring(path: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        con.row_factory = sqlite3.Row
+        return [{**dict(r), "entry": json.loads(r["entry"])}
+                for r in con.execute("SELECT * FROM recurring ORDER BY id")]
+
+
+def save_recurring(r: dict, path: str) -> None:
+    values = (r["freq"], r["day"], r["start"], int(r["active"]), json.dumps(r["entry"]))
+    if r.get("id"):
+        _run(path, "UPDATE recurring SET freq=?, day=?, start=?, active=?, entry=? WHERE id=?",
+             (*values, r["id"]))
+    else:
+        _run(path, "INSERT INTO recurring (freq, day, start, active, entry) VALUES (?,?,?,?,?)",
+             values)
+
+
+def delete_recurring(recurring_id: int, path: str) -> None:
+    _run(path, "DELETE FROM recurring WHERE id = ?", (recurring_id,))
+
+
+def run_recurring(today: date, path: str, look_back: int = 62) -> int:
+    """Add each recurring entry that is due. Opening the book twice adds nothing new."""
+    added = 0
+    for r in recurring(path):
+        first = date.fromisoformat(r["start"])
+        if r["done_until"]:
+            first = max(first, date.fromisoformat(r["done_until"]) + timedelta(days=1))
+        first = max(first, today - timedelta(days=look_back))
+        if not r["active"] or first > today:
+            continue
+        days = [first + timedelta(days=i) for i in range((today - first).days + 1)]
+        with closing(connect(path)) as con:
+            con.execute("BEGIN IMMEDIATE")
+            for day in days:
+                if r["freq"] == "daily" or day.day == r["day"]:
+                    entry = {**r["entry"], "spent_on": day.isoformat()}
+                    added += con.execute(INSERT.format("OR IGNORE"), _values(
+                        entry, "recurring", "", r["id"])).rowcount
+            con.execute("UPDATE recurring SET done_until = ? WHERE id = ?",
+                        (today.isoformat(), r["id"]))
+            con.execute("COMMIT")
+    return added

@@ -1,0 +1,167 @@
+"""Speak or type, then check. Saving opens the entries page."""
+import hashlib
+import math
+
+import streamlit as st
+
+import config
+from core import db, ledger, review, sarvam
+from ui.common import Book, entry_fields, go, plain, sarvam_call
+
+state = st.session_state
+
+
+def blank(book: Book, who: str) -> dict:
+    return {"kind": "expense", "amount": None, "category": "Other", "merchant": "", "note": "",
+            "fee": None, "member": who, "spent_on": book.today.isoformat(),
+            "account_id": usual_account(book, who)}
+
+
+def usual_account(book: Book, who: str) -> int | None:
+    """The account that this person used last, else their first account."""
+    mine = book.entries[(book.entries.member == who) & (book.entries.kind == "expense")
+                        & book.entries.recurring_id.isna()]
+    for i in mine.sort_values("id", ascending=False).account_id.dropna():
+        return int(i)
+    return next((a["id"] for a in book.accounts if a["holder"] == who), None)
+
+
+def to_drafts(book: Book, rows: list[dict], who: str) -> list[dict]:
+    ids = {a["name"]: a["id"] for a in book.accounts}
+    out = []
+    for r in rows:
+        person = r.get("member") if r.get("member") in book.members else who
+        named = ids.get(r.get("account"))
+        out.append({**blank(book, person), **r, "member": person,
+                    "account_id": named or usual_account(book, person),
+                    "to_account_id": ids.get(r.get("to_account")),
+                    "to_member": r.get("to_member") if r.get("to_member") in book.members
+                    else None, "guessed": not named})
+    return out
+
+
+def start_check(book: Book, result, heard: str, source: str, who: str) -> None:
+    state.status = result.status if result else "failed"
+    state.drafts = to_drafts(book, result.rows, who) if result and result.rows else [
+        blank(book, who)]
+    state.heard, state.source, state.batch = heard, source, state.get("batch", 0) + 1
+    st.rerun()
+
+
+def save(book: Book, rows: list[dict], source: str) -> None:
+    welcome = review.missed_days(book.expenses, book.quiet, book.today) > 0
+    ids = db.add(rows, source, book.members[0], book.path)
+    book.reload()
+    state.after_save = {"ids": ids, "rows": rows, "welcome": welcome,
+                        "fact": review.fact_after_save(book.expenses, ids, book.today)}
+    orders, total = review.delivery_orders(book.expenses, book.today)
+    tagged = review.tag(book.expenses)
+    ordered = tagged[tagged.id.isin(ids)].group.isin(config.DELIVERY).any()
+    if ordered and orders >= review.NUDGE_AT and not db.nudged_recently(
+            "delivery", book.today, book.path):
+        state.nudge = {"id": db.add_nudge("delivery", book.today, book.path),
+                       "orders": orders, "total": total}
+    state.month = max(r["spent_on"] for r in rows)[:7]
+    state.pop("drafts", None)
+    state.pop("undo", None)
+    state.form = state.get("form", 0) + 1
+    go("Entries")
+
+
+def check(book: Book) -> None:
+    """The user sees and corrects every entry before the book changes."""
+    st.subheader("Check before you save")
+    if state.heard:
+        st.text(f"Heard: {state.heard}")
+    if state.status == "none":
+        st.info("I found no payment in that. Say the amount, or fill in the form.")
+    elif state.status == "failed":
+        st.warning("I could not read the reply. Fill in the form by hand, or try again.")
+    rows, gaps = [], []
+    many = len(state.drafts) > 1
+    for i, draft in enumerate(state.drafts):
+        key = f"d{state.batch}-{draft.setdefault('n', i)}-"
+        # an open box keeps its place even while its title changes
+        amount = ledger.rupees(draft["amount"]) if draft["amount"] else "amount missing"
+        name = plain(draft["merchant"] or draft["category"] or "Transfer")
+        with st.expander(f"**{name}** · {amount}", expanded=not many or not draft["amount"]
+                         or bool(ledger.missing(draft, book.accounts)), key=f"{key}box"):
+            row = entry_fields(book, draft, key)
+            rows.append(row)
+            gap = ledger.missing(row, book.accounts)
+            gaps += gap
+            if gap:
+                st.warning(f"Missing: {', '.join(gap)}")
+            elif draft.get("guessed") and row["account_id"] and book.accounts:
+                st.caption(f"I chose {book.account_names[row['account_id']]}, "
+                           "because you did not say an account.")
+            if many and st.button("Remove this entry", key=f"{key}drop"):
+                state.drafts.pop(i)
+                st.rerun()
+    if st.button("Add another entry", icon=":material/add:", width="stretch"):
+        top = max(d["n"] for d in state.drafts)
+        state.drafts.append({**blank(book, state.drafts[0]["member"]), "n": top + 1})
+        st.rerun()
+    label = "Save" if len(rows) == 1 else f"Save {len(rows)} entries"
+    if st.button(label, type="primary", width="stretch"):
+        if gaps:
+            st.error(f"Fill in: {', '.join(dict.fromkeys(gaps))}.")
+        else:
+            save(book, rows, state.source)
+    if st.button("Cancel", width="stretch"):
+        del state.drafts
+        state.form = state.get("form", 0) + 1
+        st.rerun()
+
+
+def screen(book: Book) -> None:
+    form = state.setdefault("form", 0)
+    if "drafts" in state:
+        check(book)
+        return
+    if review.missed_days(book.expenses, book.quiet, book.today):
+        st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
+    st.subheader("What did you spend today?")
+    who = book.members[0]
+    if len(book.members) > 1:
+        who = st.segmented_control("Who is speaking?", book.members, default=who,
+                                   key=f"who{'|'.join(book.members)}") or who
+    audio = st.audio_input("Tap, speak, then tap again. Up to 30 seconds.", sample_rate=16000,
+                           key=f"audio{form}")
+    typed = st.text_input("Or type it", placeholder="auto ku 80, Swiggy la 450",
+                          key=f"typed{form}")
+    context = {"categories": [*book.categories("expense"), *config.INCOME],
+               "accounts": [a["name"] for a in book.accounts], "members": book.members}
+    if st.button("Read my expenses", type="primary", width="stretch"):
+        heard, source = typed.strip(), "text"
+        if audio:
+            data, source = audio.getvalue(), "voice"
+            key = hashlib.sha256(data).hexdigest()      # one recording is paid for once
+            if key not in state:
+                if text := sarvam_call(sarvam.transcribe, data):
+                    state[key] = text
+            heard = state.get(key, "")
+        if heard:
+            result = sarvam_call(sarvam.parse_expenses, heard, book.today, **context)
+            start_check(book, result, heard, source, who)
+        elif not audio:
+            st.warning("Speak or type an expense first.")
+    if st.button("Fill in by hand", width="stretch"):
+        start_check(book, sarvam.ParseResult([], "ok"), "", "text", who)
+    if book.today.isoformat() not in review.logged(book.expenses, book.quiet):
+        if st.button("No spend today", width="stretch"):
+            db.add_quiet_day(book.today, who, book.path)
+            st.rerun()
+
+    with st.expander("Add a bill photo"):
+        photo = st.file_uploader("Photo of one bill", type=["jpg", "jpeg", "png"],
+                                 key=f"bill{form}")
+        if photo and st.button("Read this bill"):
+            with st.spinner("Sarvam reads the bill. This can take 30 seconds."):
+                result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today)
+            start_check(book, result, "", "bill", who)
+
+    days = review.days_logged(book.expenses, book.quiet, review.monday_of(book.today))
+    st.progress(days / 7, text=f"This week: {days} of 7 days. Four days make a good week.")
+    if not math.isclose(book.expenses.amount.sum(), 0) and not (book.profile or {}).get("goal"):
+        st.info("Good start. Now choose one goal. Open **More**. It takes one minute.")
