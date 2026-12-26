@@ -67,6 +67,11 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 .st-key-page button p{font-size:.875rem;font-weight:550;line-height:1.25;color:var(--ink);overflow:visible;text-overflow:clip}
 .st-key-page button[aria-checked=true] p,.st-key-page button[kind$=Active] p,.st-key-page button[aria-checked=true] *{font-weight:700;color:var(--on-button)}
 
+/* messages are paper too: the words carry the meaning, not a color */
+[data-testid=stAlert] [data-testid=stAlertContainer]{background:var(--pane)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;border-radius:20px!important}
+[data-testid=stAlert] *{color:var(--ink)!important}
+
 /* entry rows: one button for each row, shop and amount on one line */
 [class*="st-key-pane-rows"]{gap:0!important;padding:8px 18px!important}
 [class*="st-key-pane-rows"] .stElementContainer{inline-size:100%}
