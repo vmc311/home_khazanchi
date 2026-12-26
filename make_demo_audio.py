@@ -4,6 +4,8 @@ Run it once with your key, listen to the file, then commit assets/audio.
 Run it again after you change the Tamil script, the voice or the demo data.
 """
 import hashlib
+import os
+import sys
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -25,7 +27,10 @@ def demo_script(today: date) -> str:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")      # Windows cannot print Tamil to a file else
     load_dotenv()
+    if not os.environ.get("SARVAM_API_KEY"):
+        raise SystemExit("The Sarvam key is missing. Put it in the .env file.")
     script = demo_script(date.today())
     name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{script}".encode()).hexdigest()
     out = Path(__file__).parent / "assets" / "audio" / f"{name[:24]}.mp3"

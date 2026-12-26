@@ -94,7 +94,7 @@ def check(book: Book) -> None:
             if gap:
                 st.warning(f"Missing: {', '.join(gap)}")
             elif draft.get("guessed") and row["account_id"] and book.accounts:
-                st.caption(f"I chose {book.account_names[row['account_id']]}, "
+                st.caption(f"I chose {plain(book.account_names[row['account_id']])}, "
                            "because you did not say an account.")
             if many and st.button("Remove this entry", key=f"{key}drop"):
                 state.drafts.pop(i)
@@ -130,7 +130,7 @@ def screen(book: Book) -> None:
     who = book.members[0]
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
-                                   key=f"who{'|'.join(book.members)}") or who
+                                   format_func=plain, key=f"who{'|'.join(book.members)}") or who
     audio = st.audio_input("Tell me what you spent, or ask before you buy.", sample_rate=16000,
                            key=f"audio{form}")
     typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
@@ -175,7 +175,7 @@ def screen(book: Book) -> None:
         from ui.review import voice_button
         text, tamil = daily.line(book.expenses, book.quiet, book.today)
         with st.container(key="pane-evening"):
-            st.write(text)
+            st.write(plain(text))
             voice_button("Hear it in Tamil", tamil, "hear_evening", book)
     bills = ledger.upcoming(db.recurring(book.path), book.today)
     if bills:

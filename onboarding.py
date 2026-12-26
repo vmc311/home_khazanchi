@@ -5,7 +5,7 @@ import streamlit as st
 from PIL import Image, ImageOps
 
 import config
-from core import db, store
+from core import db, home, store
 
 
 def small_photo(data: bytes) -> bytes:
@@ -44,7 +44,11 @@ def form(path: str, profile: dict | None) -> None:
     if not members:
         st.error("Add at least one name.")
         return
-    wants_goal = target > 0 or bool(goal)
+    if home.LONG_NUMBER.search(names) or home.LONG_NUMBER.search(name):
+        st.error("Use names without long numbers.")
+        return
+    # a changed goal or an amount saved means that they want one, so never drop it silently
+    wants_goal = target > 0 or saved > 0 or bool(goal) or name.strip() not in ("", "School fund")
     if wants_goal and target <= saved:
         st.error("The amount you need must be more than the amount you saved.")
         return

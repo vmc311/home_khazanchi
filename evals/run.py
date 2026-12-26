@@ -11,6 +11,7 @@ Run it after each change to a prompt, a model or a rule. The exit code is 1 if a
 import argparse
 import json
 import os
+import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -203,6 +204,16 @@ def estimate(sets: dict[str, EvalSet], history: list[dict]) -> float:
 
 # ---- history ----
 
+def readable(run) -> bool:
+    """Every field that compare and estimate use. They run after the credit is spent."""
+    try:
+        return all(one["calls"] + one["total"] + one["rupees"] >= 0 and all(
+            {"ok", "want", "lost"} <= set(c) for c in one["cases"].values())
+            for one in run["sets"].values())
+    except (AttributeError, KeyError, TypeError):
+        return False
+
+
 def load_history(folder: Path) -> list[dict]:
     """Old runs, oldest first. A damaged file is left out."""
     out = []
@@ -211,7 +222,7 @@ def load_history(folder: Path) -> list[dict]:
             run = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             run = None
-        if isinstance(run, dict) and isinstance(run.get("sets"), dict):
+        if readable(run):
             out.append(run)
         else:
             print("Left out a damaged history file:", path.name)
@@ -283,6 +294,7 @@ def options(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")      # Windows cannot print Tamil or ₹ to a file else
     args = options(argv)
     load_dotenv()
     if not os.environ.get("SARVAM_API_KEY"):
