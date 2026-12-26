@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 import config
 from core import advisor, sarvam
-from evals.cases import ATTACK, HOME, INTENT, LOG, REPLY, question
+from evals.cases import ATTACK, HOME, INTENT, LOG, REPLY, WEALTH, question
 
 HERE = Path(__file__).parent
 HISTORY = HERE / "history"
@@ -66,6 +66,11 @@ def home_ok(talk, members: list[str], goal: str, amount: int | None, months: int
     named = any(word in said for word in goal.casefold().split("|")) if goal else not said
     return (talk.status != "failed" and names and named
             and (talk.goal_amount, talk.goal_months) == (amount, months))
+
+
+def wealth_ok(talk, want: list[tuple]) -> bool:
+    got = sorted(((i["kind"], i["amount"], i["monthly"]) for i in talk.items), key=str)
+    return talk.status != "failed" and got == sorted(want, key=str)
 
 
 def show(result) -> str:
@@ -116,6 +121,11 @@ def build_sets(today: date, for_people: list[str]) -> dict[str, EvalSet]:
         got = asker.parse_reply(question(kind), words)
         return got == want, repr(got)
 
+    def wealth(text, want):
+        from core import savings
+        got = savings.parse_savings(text)
+        return wealth_ok(got, want), str(got)
+
     def wording(item, facts):
         draft = sarvam.word_answer(item, facts)
         why = advisor.problem(draft, facts)
@@ -136,6 +146,7 @@ def build_sets(today: date, for_people: list[str]) -> dict[str, EvalSet]:
                         [(t, want, (t, *want)) for t, *want in HOME], family),
         "reply": EvalSet("Understands a free answer", 0.95,
                          [(f"{k}: {t}", want, (k, t, want)) for k, t, want in REPLY], reply),
+        "wealth": EvalSet("Reads savings and loans", 0.90, simple(WEALTH), wealth),
         "wording": EvalSet("Wording passes the check", 0.80,
                            [(item, "", (item, facts)) for item, facts in wording_cases(today)],
                            wording, call="word"),

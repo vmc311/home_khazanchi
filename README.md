@@ -15,8 +15,8 @@ First talk -> Speak or type -> Check -> Entries -> Evening line -> Sunday review
 | --- | --- | --- |
 | 1. Live prototype | Voice log, entries, ask before you buy, reviews, live scenarios, evals | Built. Waits for the first evals with a real key. |
 | 2. Know the family | First talk, saved facts, one question a day | Built. Waits for the same evals. |
-| 3. Checked deals | Deals for costs that repeat, with a source and a check date | Not started |
-| 4. Full money picture | Savings, loans and insurance | Not started |
+| 3. Checked deals | Six deals with a source and a check date, compared with the book | First version built. A person must check the prices each month. |
+| 4. Full money picture | Savings, loans and insurance, exact or as a range | First version built. Waits for the same evals. |
 | 5. Family pilot | 10 homes for 3 weeks | Not started |
 
 The tests use stand-ins for Sarvam. They prove the code, not the quality of the real answers.
@@ -50,12 +50,23 @@ The tests use stand-ins for Sarvam. They prove the code, not the quality of the 
   checks last week's step.
 - A delivery nudge, once a week at most, on the 5th delivery order in 7 days
 
+**Save**
+
+- Goal: one goal with a photo, and what the family sets aside
+- Savings: what the family owns, owes and insures. One sentence fills several lines. Each amount
+  can be exact or a range. Bank and card balances come from Entries.
+- Up to three facts, such as "Your bank and cash money covers about 3.3 months of your usual needs"
+- Deals: only for things that the family already pays for. Python compares each price with the
+  entries, and also says when a deal does not pay.
+- "Prepare it" shows the steps and opens the company's site. The family does the last step.
+- After "I did it", the app warns the family if the old monthly payment comes again.
+
 ## Sarvam products used
 
 | Product | Job |
 | --- | --- |
 | Saaras v4 | Speech to text |
-| Sarvam-105B | Reads entries, questions, the first talk and free answers. Words the answer before a purchase. |
+| Sarvam-105B | Reads entries, questions, savings, the first talk and free answers. Words the answer before a purchase. |
 | Bulbul v4 Flash | Speaks Tamil: reviews, answers, questions and saved expenses |
 | Sarvam Vision (Doc AI) | Reads bill photos |
 
@@ -107,23 +118,36 @@ so download the CSV often.
 - Sarvam does not receive the list of entries, account balances or the last 4 digits.
 - The app never asks for a full account or card number, a PIN, an OTP, PAN or Aadhaar.
 - It gives no investment or loan advice.
+- It gets no commission for a deal, and it sends no data to those companies.
+- When a family says its savings aloud, Sarvam receives those amounts. Typed forms stay in the book.
 - One visit can make 60 Sarvam calls. One book can make 30 voice notes and 10 worded answers a day.
 - More shows the Sarvam use of the month, as an estimate from list prices.
 
 Known faults:
 
+- The app does not show a deal price that is older than 30 days. See "Check the deals again".
+- Three deal prices (JioHotstar, Jio, Swiggy One) come from pages that are not official.
+- A deal finds a plan by the shop name and the exact price, so a plan with another price is missed.
 - Two partners who tap "yes, every month" at the same instant can make two monthly entries.
 - The health filter is a list of words, so it can miss the name of a clinic.
 - If you edit an expense that you called "one time", the app forgets that answer.
 - A Tamil speaker must still check the sentences in `core/speech.py`, `core/advisor.py`,
-  `core/asker.py` and `ui/live.py`.
+  `core/asker.py`, `core/savings.py` and `ui/live.py`.
+
+## Check the deals again
+
+Do this once a month. The deals are in `DEALS` in `core/deals.py`.
+
+1. Open the source of each deal. Use the company's own page if you can.
+2. Correct the price and the conditions.
+3. Change `checked` to today. Never change only the date.
 
 ## Test
 
     python -m pip install -r requirements-dev.txt
     python -m pytest                      # no key needed, no credit used
     python -m evals.run --limit 3         # a small, cheap run with the real models
-    python -m evals.run                   # all 185 cases, about ₹4 before GST
+    python -m evals.run                   # all 197 cases, about ₹4.50 before GST
     python -m evals.run --only log,intent # chosen sets
     python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
     python make_demo_audio.py             # saves the demo voice for a safe demo
@@ -142,6 +166,8 @@ Each evals run compares its cases with the last run, and keeps the results in
 | `core/advisor.py` | Ask before you buy: facts, fixed replies and the wording check |
 | `core/home.py`, `ui/welcome.py` | The first talk with a new family |
 | `core/asker.py`, `core/facts.py` | The daily question, and what the family told us |
+| `core/deals.py`, `ui/deals.py` | Checked deals: prices, sources and sums |
+| `core/savings.py`, `ui/savings.py` | What the family owns, owes and insures |
 | `core/daily.py`, `core/reminder.py` | The evening line and the calendar file |
 | `evals/` | Test sentences with known answers, and the scorer |
 | `core/ledger.py` | Balances, totals and search |
@@ -156,9 +182,12 @@ Each evals run compares its cases with the last run, and keeps the results in
 
 **26 December 2026**
 
+- Checked deals: six deals, compared with the family's own payments
+- Savings page: savings, loans and insurance by voice or by hand
+- The Goal tab is now Save, with Goal, Savings and Deals
 - First talk with a new family, saved facts and one question a day
 - Ask before you buy, a wish list, the evening line and the cost meter
-- Live scenarios with "Run all", and 185 eval cases
+- Live scenarios with "Run all", and 197 eval cases
 - Entries page with income, transfers, accounts, budgets and recurring entries
 - New look: grey paper, gold coins, week ticket, calendar cards and coin stacks
 - Sunday review with Tamil voice, a goal, and a separate book for each visitor

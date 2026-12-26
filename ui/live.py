@@ -4,9 +4,9 @@ from dataclasses import dataclass
 import streamlit as st
 
 import config
-from core import advisor, daily, sarvam
+from core import advisor, daily, sarvam, savings
 from evals.cases import question
-from evals.run import home_ok
+from evals.run import home_ok, wealth_ok
 from ui import parts
 from ui.ask import bills
 from ui.common import Book, sarvam_call
@@ -23,8 +23,8 @@ class Scenario:
     intent: str = ""
     amounts: tuple = ()
     kind: str = ""                # want or need, for a question
-    job: str = "entry"            # entry, home or reply: what Sarvam must read
-    want: tuple = ()              # the right answer for home and reply
+    job: str = "entry"            # entry, home, reply or wealth: what Sarvam must read
+    want: tuple = ()              # the right answer for the other jobs
 
     @property
     def most_calls(self) -> int:
@@ -63,6 +63,10 @@ SCENARIOS = [
              "அவர் என் தம்பி, வீட்டுச் செலவுக்கு அனுப்பினேன்.",
              "Free words become one of the app's own choices.", job="reply",
              want=("person", "family")),
+    Scenario("Savings and a loan", "FD la 2 latcham irukku, gold loan 50000 baaki",
+             "எஃப்டில ரெண்டு லட்சம் இருக்கு, கோல்ட் லோன் அம்பதாயிரம் பாக்கி.",
+             "One sentence fills the savings page. Python does the sum.", job="wealth",
+             want=(("Fixed deposit", 200000, None), ("Gold loan", 50000, None))),
 ]
 MISSING = {"members": "names", "goal_name": "the goal", "goal_amount": "the amount",
            "goal_months": "the time"}
@@ -141,6 +145,19 @@ def reply(s: Scenario, text: str, meter: list) -> bool | None:
     return value == want
 
 
+def wealth(s: Scenario, text: str, meter: list) -> bool | None:
+    talk = sarvam_call(savings.parse_savings, text, meter=meter)
+    if talk is None:
+        return None
+    step("Understood", ", ".join(f"{i['kind']} {parts.rupees(i['amount'] or 0)}"
+                                 for i in talk.items) or "Nothing found")
+    rows = [{"kind": i["kind"], "low": i["amount"] or 0, "high": i["amount"] or 0}
+            for i in talk.items]
+    step("What stays after loans, by Python",
+         parts.rupees(savings.picture(rows, [], {}).left[0]))
+    return wealth_ok(talk, list(s.want))
+
+
 def run(book: Book, s: Scenario, voice: bool, meter: list) -> bool | None:
     """Draw one scenario and add its calls to meter. None means that Sarvam did not answer."""
     text = s.says
@@ -154,7 +171,8 @@ def run(book: Book, s: Scenario, voice: bool, meter: list) -> bool | None:
             return None
     step("Heard", text)
     good = (family(s, text, meter) if s.job == "home" else
-            reply(s, text, meter) if s.job == "reply" else entry(book, s, text, voice, meter))
+            reply(s, text, meter) if s.job == "reply" else
+            wealth(s, text, meter) if s.job == "wealth" else entry(book, s, text, voice, meter))
     if good is None:
         return None
     if good:

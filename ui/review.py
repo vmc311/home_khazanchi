@@ -8,7 +8,7 @@ import streamlit as st
 import config
 from core import db, ledger, review, sarvam, speech
 from core import facts as told
-from ui import parts
+from ui import deals, parts
 from ui.common import Book, go, pair, plain, sarvam_call
 
 state = st.session_state
@@ -110,6 +110,15 @@ def screen(book: Book) -> None:
                 st.rerun()
             if chosen:
                 st.caption(f"Saved: {chosen['group']}. The next review checks it.")
+
+    if found := deals.waiting(book):
+        with st.container(key="pane-deals-link"):
+            st.html(f'<div class="mid">{len(found)} checked {"deal" if len(found) == 1 else "deals"}'
+                    " for what you already pay</div>"
+                    "<small>The app gets no commission.</small>")
+            if st.button("See the deals", width="stretch"):
+                state.goto_save = "Deals"
+                go("Goal")
 
     if facts["range"]:
         low, high = facts["range"]["low"], facts["range"]["high"]

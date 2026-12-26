@@ -49,7 +49,8 @@ if welcome.needed(book):                    # a new family starts with a talk, w
 if goto := state.pop("goto", None):
     state.page = goto
 page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
-                            format_func=lambda p: f":material/{PAGES[p]}: {p}")
+                            format_func=lambda p: f":material/{PAGES[p]}: "
+                                                  f"{'Save' if p == 'Goal' else p}")
 page = page or state.get("last_page", "Log")          # a tap on the open tab keeps it open
 with st.container():                        # always here, so nothing below it moves and is redrawn
     if state.get("last_page") != page:

@@ -1,15 +1,25 @@
-"""One goal, and what the family set aside for it."""
+"""Save: one goal, what the family owns and owes, and checked deals."""
 from datetime import date
 
 import streamlit as st
 
 from core import db, plan
 from core.ledger import rupees
-from ui import parts
+from ui import deals, parts, savings
 from ui.common import Book, go, plain
+
+state = st.session_state
 
 
 def screen(book: Book) -> None:
+    if part := state.pop("goto_save", None):
+        state.save_part = part
+    part = st.segmented_control("Part", ["Goal", "Savings", "Deals"], default="Goal",
+                                key="save_part", label_visibility="collapsed") or "Goal"
+    {"Goal": goal_part, "Savings": savings.screen, "Deals": deals.screen}[part](book)
+
+
+def goal_part(book: Book) -> None:
     goal = (book.profile or {}).get("goal")
     if not goal:
         st.info("Choose one goal in **More**. You can add a photo.")

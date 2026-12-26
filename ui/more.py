@@ -154,7 +154,8 @@ def screen(book: Book) -> None:
     st.write("Sarvam receives your voice, your text and your bill photos to read them. It also "
              "receives the nicknames of your accounts and the names of your family. When you tap "
              "to hear something, it receives that sentence, with its amounts. It does not receive "
-             "your list of entries, your balances or the last 4 digits. The app has no login yet, "
+             "your list of entries, your balances or the last 4 digits. The app sends no data to the "
+             "companies in Deals. The app has no login yet, "
              "so everyone with this book sees all its entries.")
     if hidden := db.hidden_count(book.path):
         st.caption(f"{hidden} private or Business expenses from the older version stay in the "

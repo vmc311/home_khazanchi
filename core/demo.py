@@ -12,6 +12,12 @@ FAMILY = {
 }
 ACCOUNTS = [("Family bank", "bank", "Asha", 40000), ("Credit card", "card", "Rahul", 0),
             ("Cash", "cash", "Joint", 3000)]
+# kind, name, holder, lowest and highest value, each month, days until it ends
+HOLDINGS = [("Fixed deposit", "Post office FD", "Asha", 200000, 200000, None, 24),
+            ("Gold", "Family jewels", "Asha", 300000, 500000, None, None),
+            ("PF or PPF", "Office PF", "Rahul", 240000, 240000, None, None),
+            ("Vehicle loan", "Scooter loan", "Rahul", 78000, 78000, 6500, None),
+            ("Health insurance", "Family cover", "Joint", 500000, 500000, None, 95)]
 
 F, Q, C = "Restaurants", "Groceries", "Transport"
 # One list for each week, oldest first: (weekday 0-6, amount, category, shop, member)
@@ -74,7 +80,11 @@ def build(path: str, today: date) -> None:
                        (5, {"kind": "expense", "amount": 6500, "category": "EMI",
                             "merchant": "Scooter EMI", "member": "Rahul", "account_id": bank}),
                        (10, {"kind": "expense", "amount": 799, "category": "Utilities",
-                             "merchant": "Internet", "member": "Asha", "account_id": bank})):
+                             "merchant": "Internet", "member": "Asha", "account_id": bank}),
+                       (12, {"kind": "expense", "amount": 349, "category": "Utilities",
+                             "merchant": "Jio recharge", "member": "Rahul", "account_id": bank}),
+                       (15, {"kind": "expense", "amount": 149, "category": "Entertainment",
+                             "merchant": "JioHotstar", "member": "Asha", "account_id": bank})):
         db.save_recurring({"freq": "monthly", "day": day, "start": opening, "active": True,
                            "entry": entry}, path)
     db.run_recurring(today, path)
@@ -89,3 +99,7 @@ def build(path: str, today: date) -> None:
     facts = review.facts(df, before, FAMILY)
     facts["step"] = next(s for s in review.steps(facts) if s["group"] == "Shopping")
     db.save_review(before, facts, "", path)
+    for kind, name, holder, low, high, monthly, days in HOLDINGS:
+        db.save_holding({"kind": kind, "name": name, "holder": holder, "low": low, "high": high,
+                         "monthly": monthly, "said_on": today.isoformat(), "ends_on":
+                         (today + timedelta(days=days)).isoformat() if days else None}, path)

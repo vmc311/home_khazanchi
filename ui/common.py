@@ -74,7 +74,7 @@ def go(page: str) -> None:
 
 def forget() -> None:
     """Clear everything that belongs to one book."""
-    for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month"):
+    for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month", "found", "found_note", "opened"):
         st.session_state.pop(key, None)
 
 

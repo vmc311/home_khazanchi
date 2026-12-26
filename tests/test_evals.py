@@ -41,7 +41,7 @@ def said(amount, sentence):
 # ---- the sentences ----
 
 def test_sets_have_their_size_and_no_doubles():
-    sizes = {"LOG": 60, "INTENT": 50, "ATTACK": 25, "HOME": 20, "REPLY": 20}
+    sizes = {"LOG": 60, "INTENT": 50, "ATTACK": 25, "HOME": 20, "REPLY": 20, "WEALTH": 12}
     for name, size in sizes.items():
         rows = getattr(cases, name)
         keys = [r[:2] if name == "REPLY" else r[0].casefold() for r in rows]
@@ -117,6 +117,17 @@ class Question:
     text: str
     tamil: str
     options: list
+
+
+@pytest.fixture(autouse=True)
+def reads_savings(monkeypatch):
+    from core import savings
+
+    def parse(text):
+        sarvam._note("read", 0, 0.02, "Sarvam-105B")
+        return savings.Talk([{"kind": k, "name": "", "amount": a, "monthly": m}
+                             for k, a, m in dict(cases.WEALTH)[text]], "ok")
+    monkeypatch.setattr(savings, "parse_savings", parse)
 
 
 @pytest.fixture
@@ -236,7 +247,7 @@ def test_compare_leaves_out_lost_calls_and_new_answers():
 def test_full_run_passes_and_keeps_the_result(folder, capsys):
     assert run.main([]) == 0
     text = capsys.readouterr().out
-    assert "185 cases. This will cost about ₹" in text and "60 of 60" in text
+    assert "197 cases. This will cost about ₹" in text and "60 of 60" in text
     assert "No earlier run" in text and "20 of 20" in text
     report = (folder / "report.md").read_text(encoding="utf-8")
     assert "For two Tamil speakers" in report
@@ -357,16 +368,16 @@ def test_an_answer_in_your_own_words_scenario(page, modules):
 
 def test_run_all_shows_one_summary(page):
     text = tap(page, "Run all")
-    assert "9 of 9 as expected" in text
-    assert "11 Sarvam calls" in text and "₹0.20" in text
-    assert page.session_state["calls"] == 11
+    assert "10 of 10 as expected" in text
+    assert "12 Sarvam calls" in text and "₹0.22" in text
+    assert page.session_state["calls"] == 12
 
 
 def test_run_all_stops_before_the_limit(page):
     page.session_state["calls"] = config.CALL_LIMIT - 5
     text = tap(page, "Run all")
     assert "too few Sarvam calls left" in text and "Not run" in text
-    assert "4 of 9 as expected" in text
+    assert "4 of 10 as expected" in text
     assert page.session_state["calls"] <= config.CALL_LIMIT
 
 
@@ -375,5 +386,5 @@ def test_run_all_stops_when_sarvam_is_down(page, monkeypatch):
         raise RuntimeError("down")
     monkeypatch.setattr(sarvam, "parse_expenses", down)
     text = tap(page, "Run all")
-    assert "0 of 9 as expected" in text and text.count("Sarvam did not answer") == 1
+    assert "0 of 10 as expected" in text and text.count("Sarvam did not answer") == 1
     assert page.session_state["calls"] == 1

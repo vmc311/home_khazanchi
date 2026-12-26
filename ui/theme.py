@@ -30,6 +30,9 @@ h2,h3,h4{font-size:1.5rem!important;font-weight:650!important;letter-spacing:-.0
   background:var(--pane);border:1px solid var(--rim)!important;border-radius:28px!important;padding:20px;
   box-shadow:0 1px 1px var(--shade),0 10px 26px var(--shade)}
 [data-testid=stExpander] details{padding:4px 8px}
+.stCaptionContainer a,.stCaptionContainer a *,[data-testid=stCaptionContainer] a,[data-testid=stCaptionContainer] a *{color:var(--ink)!important;text-decoration:underline}
+.stLinkButton a{min-block-size:48px;font-weight:600;color:var(--ink)!important;background:var(--pane)!important;
+  border:1px solid var(--rim)!important;box-shadow:0 1px 1px var(--shade),0 4px 12px var(--shade)}
 .stButton button,.stDownloadButton button,.stFormSubmitButton button{min-block-size:48px;font-weight:600}
 button[kind=primary],button[kind=primaryFormSubmit]{background:var(--button)!important;border:0!important;
   color:var(--on-button)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 18px var(--shade)}
@@ -75,7 +78,7 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 /* entry rows: one button for each row, shop and amount on one line */
 [class*="st-key-pane-rows"]{gap:0!important;padding:8px 18px!important}
 [class*="st-key-pane-rows"] .stElementContainer{inline-size:100%}
-[class*="st-key-pane-rows"] .stButton button{inline-size:100%;border:0;border-radius:14px;background:none;
+[class*="st-key-pane-rows"] .stButton button{inline-size:100%;border:0;border-radius:14px;background:none;box-shadow:none;
   padding:10px 4px;min-block-size:60px;justify-content:flex-start;text-align:start}
 [class*="st-key-pane-rows"] .stElementContainer+.stElementContainer .stButton button{border-block-start:1px solid var(--line);border-radius:0}
 [class*="st-key-pane-rows"] .stButton,[class*="st-key-pane-rows"] .stButton>div{inline-size:100%}

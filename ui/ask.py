@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import streamlit as st
 
-from core import advisor, db, ledger, sarvam
+from core import advisor, db, deals, ledger, sarvam
 from ui import parts
 from ui.common import Book, go, plain, sarvam_call
 
@@ -74,6 +74,14 @@ def screen(book: Book) -> None:
             voice_button("Hear it in Tamil",
                          advisor.FIXED["need" if found.kind == "need" else "none"][1],
                          "hear_ask", book)
+    if found.kind == "want" and (deal := deals.about(ask["item"], row.get("merchant") or "",
+                                                     book.today)):
+        with st.container(key="pane-ask-deal"):
+            st.html(f"<small>There is a checked deal for this shop</small>"
+                    f'<div class="mid">{parts.escape(deal.name)}</div>')
+            if st.button("Compare it with my book", width="stretch"):
+                state.goto_save, state.opened = "Deals", deal.key
+                go("Goal")
     # equal buttons: a dark "Buy it" would push the family to one side
     if st.button("Buy it", width="stretch"):
         buy(book, row)

@@ -61,7 +61,14 @@ V4 = (
     "CREATE TABLE questions (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, "
     "asked_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', answer TEXT NOT NULL DEFAULT '')",
 )
-STEPS = ((*BASE, *V1), V2, V3, V4)       # step n brings the file to version n + 1
+V5 = (
+    # low and high are the same when the family gives an exact amount
+    "CREATE TABLE holdings (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
+    "holder TEXT NOT NULL, low REAL NOT NULL, high REAL NOT NULL, monthly REAL, ends_on TEXT, "
+    "said_on TEXT NOT NULL)",
+    "CREATE TABLE deal_answers (deal TEXT PRIMARY KEY, answer TEXT NOT NULL, day TEXT NOT NULL)",
+)
+STEPS = ((*BASE, *V1), V2, V3, V4, V5)       # step n brings the file to version n + 1
 
 
 def _now() -> str:
@@ -385,3 +392,47 @@ def questions(path: str) -> list[dict]:
 
 def close_question(key: str, status: str, answer: str, path: str) -> None:
     _run(path, "UPDATE questions SET status = ?, answer = ? WHERE key = ?", (status, answer, key))
+
+
+# ---- savings: what the family owns, owes and insures ----
+
+HOLDING = ("kind", "name", "holder", "low", "high", "monthly", "ends_on", "said_on")
+
+
+def holdings(path: str) -> list[dict]:
+    with closing(connect(path)) as con:
+        return [dict(zip(("id", *HOLDING), r)) for r in con.execute(
+            f"SELECT id, {', '.join(HOLDING)} FROM holdings ORDER BY high DESC, id")]
+
+
+def save_holding(h: dict, path: str) -> None:
+    values = tuple(h[k] for k in HOLDING)
+    if h.get("id"):
+        _run(path, f"UPDATE holdings SET {', '.join(f'{k} = ?' for k in HOLDING)} WHERE id = ?",
+             (*values, h["id"]))
+    else:
+        _run(path, f"INSERT INTO holdings ({', '.join(HOLDING)}) "
+                   f"VALUES ({', '.join('?' * len(HOLDING))})", values)
+
+
+def delete_holding(holding_id: int, path: str) -> None:
+    _run(path, "DELETE FROM holdings WHERE id = ?", (holding_id,))
+
+
+# ---- deals: what the family decided ----
+
+def answer_deal(deal: str, answer: str, day: date, path: str) -> None:
+    """answer: taken or no."""
+    _run(path, "INSERT INTO deal_answers (deal, answer, day) VALUES (?,?,?) ON CONFLICT (deal) "
+               "DO UPDATE SET answer = excluded.answer, day = excluded.day",
+         (deal, answer, day.isoformat()))
+
+
+def forget_deal(deal: str, path: str) -> None:
+    _run(path, "DELETE FROM deal_answers WHERE deal = ?", (deal,))
+
+
+def deal_answers(path: str) -> dict[str, dict]:
+    with closing(connect(path)) as con:
+        return {d: {"answer": a, "day": day} for d, a, day in con.execute(
+            "SELECT deal, answer, day FROM deal_answers")}
