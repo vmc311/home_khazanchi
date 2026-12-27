@@ -131,6 +131,8 @@ def load_entries(path: str) -> pd.DataFrame:
             "ORDER BY spent_on DESC, id DESC", con, params=(LEDGER,))
     for column in ("account_id", "to_account_id", "recurring_id"):
         df[column] = df[column].astype("Int64")
+    # pandas can turn an empty name into NaN, which counts as true and prints as "nan"
+    df["to_member"] = df.to_member.astype(object).where(df.to_member.notna(), None)
     return df
 
 

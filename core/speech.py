@@ -77,18 +77,10 @@ def win_text(win: dict) -> str:
     return f"You logged {win['days']} of 7 days."
 
 
-def leak_text(leak: dict) -> str:
-    if leak["reason"] == "over usual":
-        text = f"{rupees(leak['amount'])} more than your usual {rupees(leak['usual'])}"
-    else:
-        largest = leak["week"] - leak["amount"]
-        text = (f"{leak['orders']} times, {rupees(leak['week'])} in all. Without the largest one "
-                f"({rupees(largest)}), the others add up to {rupees(leak['amount'])}")
-    return text + (f". Delivery fees you told me: {rupees(leak['fees'])}" if leak["fees"] else "") + "."
-
-
-def step_text(step: dict) -> str:
-    return f"{step['group']}: one time less. That is about {rupees(step['value'])}."
+def habit_text(x: dict) -> str:
+    """Many orders, but not extra."""
+    return f"{x['orders']} orders, " + (f"{rupees(x['week'])} in all" if x["usual"] is None
+                                        else "about your usual")
 
 
 def last_step_text(result: dict) -> str:
@@ -102,45 +94,64 @@ def last_step_text(result: dict) -> str:
 
 # ---- Tamil, for the voice ----
 
-def review_script(facts: dict) -> str:
-    """The same facts in the same order: win, last step, leaks, next step."""
-    said = ["வணக்கம். இது உங்கள் ஞாயிறு கணக்கு."]
-    if facts["partial"] and facts["days"]:
-        said.append(f"இந்த வாரம் {count(facts['days'])} நாள் மட்டுமே பதிவு ஆனது. "
-                    "அதனால் இது முழுக் கணக்கு இல்லை.")
+def review_parts(facts: dict, last_week: bool = False) -> list[dict]:
+    """The spoken review, one line at a time: ta, en, and the card that the line is about.
+
+    One good thing, the extra with its largest group, one step. Every amount is on the page too.
+    last_week: the family opens the review after its Sunday."""
+    week, next_week = ("போன வாரம்", "இந்த வாரம்") if last_week else ("இந்த வாரம்", "அடுத்த வாரம்")
+    week_en, next_en = ("last week", "This week") if last_week else ("this week", "Next week")
+    out = []
+
+    def say(card: str, ta: str, en: str) -> None:
+        out.append({"card": card, "ta": ta, "en": en})
+
     win = facts["win"]
+    en = win_text(win)
     if win["kind"] == "down":
-        said.append(f"முதலில் நல்ல செய்தி. {GROUP_TA[win['group']]} செலவு, வழக்கத்தை விட "
-                    f"{tamil_number(win['amount'])} ரூபாய் குறைந்தது.")
+        ta = (f"நல்ல செய்தி. {GROUP_TA[win['group']]} செலவு, வழக்கத்தை விட "
+              f"{tamil_number(win['amount'])} ரூபாய் குறைந்தது.")
+        en = f"Good news. {en}"
     elif win["kind"] == "goal":
-        said.append(f"முதலில் நல்ல செய்தி. உங்கள் இலக்குக்கு {tamil_number(win['amount'])} "
-                    "ரூபாய் ஒதுக்கினீர்கள்.")
-    elif win["days"] and not facts["partial"]:
-        said.append(f"முதலில் நல்ல செய்தி. இந்த வாரம் {count(win['days'])} நாள் பதிவு செய்தீர்கள்.")
-    last = facts["last_step"]
-    if last and last["status"] == "lower":
-        said.append(f"போன வாரம் நீங்கள் எடுத்த படி பலன் தந்தது. {GROUP_TA[last['group']]} செலவு, "
-                    f"{tamil_number(last['before'])} ரூபாயில் இருந்து "
-                    f"{tamil_number(last['after'])} ரூபாயாகக் குறைந்தது.")
-    elif last and last["status"] == "same":
-        said.append(f"{GROUP_TA[last['group']]} செலவு இன்னும் குறையவில்லை. "
-                    "இதே படியைத் தொடரலாம், அல்லது வேறு படி எடுக்கலாம்.")
-    if facts["leaks"]:
-        said.append("பணம் அதிகம் போன இடங்கள்.")
-        for leak in facts["leaks"]:
-            name, amount = GROUP_TA[leak["group"]], tamil_number(leak["amount"])
-            said.append(
-                f"{name}. வழக்கத்தை விட {amount} ரூபாய் அதிகம்." if leak["reason"] == "over usual"
-                else f"{name}. {count(leak['orders'])} முறை. மிகப் பெரிய ஒன்றைத் தவிர, "
-                     f"மற்றவை {amount} ரூபாய்.")
+        ta = f"நல்ல செய்தி. உங்கள் இலக்குக்கு {tamil_number(win['amount'])} ரூபாய் ஒதுக்கினீர்கள்."
+        en = f"Good news. {en}"
     else:
-        said.append("இந்த வாரம் பெரிய கசிவு எதுவும் இல்லை.")
-    step = facts["step"]
-    if step:
-        said.append(f"அடுத்த வாரத்துக்கு ஒரே ஒரு படி. {GROUP_TA[step['group']]}, ஒரு முறை குறைவாக. "
-                    f"அது சுமார் {tamil_number(step['value'])} ரூபாய்.")
-    said.append("நன்றி. அடுத்த ஞாயிறு சந்திப்போம்.")
-    return " ".join(said)
+        ta = f"ஏழு நாளில் {count(win['days'])} நாள் பதிவு செய்தீர்கள்."
+    say("win", f"வணக்கம். {ta}", f"Hello. {en}")
+
+    leaks = facts["leaks"]
+    if leaks:
+        say("extra", f"{week}, வழக்கத்தை விட {tamil_number(extra(facts))} ரூபாய் கூடுதல் செலவு.",
+            f"Extra {week_en}: {rupees(extra(facts))} more than usual.")
+        name = leaks[0]["group"]
+        if len(leaks) == 1:
+            say("extra", f"அது முழுவதும் {GROUP_TA[name]}.", f"All of it is {name.lower()}.")
+        else:
+            say("extra", f"அதில் பெரியது, {GROUP_TA[name]}. {tamil_number(leaks[0]['amount'])} ரூபாய்.",
+                f"The largest is {name.lower()}, {rupees(leaks[0]['amount'])}.")
+    elif facts.get("new"):
+        say("extra", "உங்கள் வழக்கமான செலவு இன்னும் தெரியவில்லை. அதற்கு இரண்டு வாரக் கணக்கு வேண்டும்.",
+            "No usual week yet. It needs two earlier weeks.")
+    else:
+        say("extra", f"{week} பெரிய கூடுதல் செலவு எதுவும் இல்லை.", f"No large extra {week_en}.")
+
+    if step := facts["step"]:
+        say("step", f"{next_week}, {GROUP_TA[step['group']]} ஒரு முறை குறைவாக. "
+                    f"சுமார் {tamil_number(step['value'])} ரூபாய். நன்றி.",
+            f"{next_en}, {step['group'].lower()} one time less. About {rupees(step['value'])}. Thank you.")
+    else:
+        say("", "நன்றி. அடுத்த ஞாயிறு சந்திப்போம்.", "Thank you. See you next Sunday.")
+    return out
+
+
+def extra(facts: dict) -> int:
+    """The one total that each page shows and the voice says."""
+    return sum(x["amount"] for x in facts["leaks"])
+
+
+def review_script(facts: dict, last_week: bool = False) -> str:
+    """All spoken lines as one text."""
+    return " ".join(p["ta"] for p in review_parts(facts, last_week))
 
 
 def saved_script(rows: list[dict]) -> str:

@@ -3,14 +3,14 @@ from datetime import timedelta
 
 import streamlit as st
 
-from core import db, ledger, review
+from core import db, ledger, review, speech
 from core import facts as told
 from ui import draw_deals, signals
 from ui.common import Book, go
 from ui.deals import waiting
 
 
-def leak(book: Book) -> tuple[str, str, str] | None:
+def extra(book: Book) -> tuple[str, str, str] | None:
     """The same week and the same sum that the Review page opens with."""
     current, latest = review.monday_of(book.today), review.review_week(book.today)
     week = next((w for w in (latest, current)
@@ -18,17 +18,17 @@ def leak(book: Book) -> tuple[str, str, str] | None:
     if week is None:
         return None
     known = db.facts(book.path)
-    found = review.facts(book.expenses, week, book.profile or {}, book.quiet, book.moves,
+    facts = review.facts(book.expenses, week, book.profile or {}, book.quiet, book.moves,
                          db.load_step(week - timedelta(days=7), book.path), told.kept(known),
-                         told.once(known, book.expenses))["leaks"]
-    if not found:
+                         told.once(known, book.expenses))
+    if not (found := facts["leaks"]):
         return None
-    when = "leaked last week" if week < current else (
-        "leaked this week" if book.today.weekday() == 6 else "leaked this week so far")
+    when = "last week" if week < current else (
+        "this week" if book.today.weekday() == 6 else "this week so far")
     group, amount = found[0]["group"].lower(), ledger.rupees(found[0]["amount"])
     note = f"All of it is {group}." if len(found) == 1 else f"The largest is {group}, {amount}."
-    return (signals.signal("leak", "", sum(x["amount"] for x in found), when, note),
-            "See where it leaked", "Review")
+    return (signals.signal("extra", "", speech.extra(facts), "more than usual", note,
+                           f"Extra {when}"), "See where", "Review")
 
 
 def deal(book: Book) -> tuple[str, str, str] | None:
@@ -60,7 +60,7 @@ def card(book: Book) -> None:
     """Draws nothing when the book has too few days, or nothing useful to say."""
     if book.days_to_insights:
         return
-    found = leak(book) or deal(book) or bill(book)
+    found = extra(book) or deal(book) or bill(book)
     if not found:
         return
     html, label, page = found

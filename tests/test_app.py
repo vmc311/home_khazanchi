@@ -166,11 +166,11 @@ def test_review_opens_only_after_four_days(app, monkeypatch):
     assert "1 more logged day" in words(app)
     show(app, "Review")
     assert "First, fill the book" in words(app)
-    assert "Where money leaked" not in words(app)
+    assert "Where the extra is" not in words(app)
     say(app, monkeypatch, [{"ago": 3}])
     press(app, "Save")
     press(app, "See what these entries show")
-    assert "Where money leaked" in words(app)
+    assert "Where the extra is" in words(app)
 
 
 def test_nudge_comes_once(app, monkeypatch):
@@ -195,7 +195,7 @@ def test_demo_pages(app):
         assert not app.exception, app.exception
     show(app, "Review")
     text = words(app)
-    assert "Food delivery" in text and "₹1,040" in text and "Your step worked" in text
+    assert "Food delivery" in text and "₹755" in text and "Your step worked" in text
     press(app, "Keep this step")
     assert "The next review checks it" in words(app)
     for page in ("Goal", "Deals", "More"):
@@ -248,7 +248,7 @@ def test_voice_failure_still_shows_text(app, monkeypatch):
     show(app, "Review")
     press(app, "Listen in Tamil")
     assert "Sarvam did not answer" in words(app)
-    assert "₹1,040" in words(app)
+    assert "₹755" in words(app)
 
 
 HEADPHONES = {"amount": 4000.0, "category": "Shopping", "merchant": "Croma"}

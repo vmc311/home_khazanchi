@@ -76,7 +76,7 @@ def test_the_order_of_the_page(visitor):
     visitor.run()
     got = labels(visitor)
     assert got[got.index(demo.SAY[0]):] == [
-        *demo.SAY, "Tell Khazanchi", "Add from a UPI screenshot", "See where it leaked", "Fill in by hand", "No spend today",
+        *demo.SAY, "Tell Khazanchi", "Add from a UPI screenshot", "See where", "Fill in by hand", "No spend today",
         "See live scenarios"]
 
 
@@ -135,7 +135,7 @@ def draw_review_page(path, day):
 
 
 @pytest.mark.parametrize("ago", range(7))           # every day of the week
-def test_the_leak_is_the_one_on_the_review_page(book, ago, monkeypatch):
+def test_the_extra_is_the_one_on_the_review_page(book, ago, monkeypatch):
     today, seen = SUNDAY - timedelta(days=ago), []
     demo.build(book, today)
     text = card(book, today)
@@ -144,12 +144,12 @@ def test_the_leak_is_the_one_on_the_review_page(book, ago, monkeypatch):
     AppTest.from_function(draw_review_page, args=(book, today.isoformat()),
                           default_timeout=30).run()
     assert f"<b>{rupees(sum(x['amount'] for x in seen[0]['leaks']))}</b>" in text
-    assert ("leaked this week" if ago == 0 else "leaked last week") in text
-    assert "saving" not in text and "See where it leaked" in text
+    assert ("Extra this week" if ago == 0 else "Extra last week") in text and "₹1,740" in text
+    assert "saving" not in text and "See where" in text
 
 
 def test_the_card_opens_the_review(visitor):
-    press(visitor, "See where it leaked")
+    press(visitor, "See where")
     assert visitor.session_state["page"] == "Review"
 
 

@@ -29,7 +29,7 @@ SAID = {
     ("person", "other"): "Payments with {} are for something else.",
     ("repeat", "yes"): "{} comes every month.",
     ("repeat", "no"): "{} does not come every month.",
-    ("one_time", "once"): "{} was one time. I leave it out of leaks.",
+    ("one_time", "once"): "{} was one time. I leave it out of the comparison.",
     ("one_time", "again"): "{} will come again.",
 }
 

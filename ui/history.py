@@ -7,7 +7,7 @@ import streamlit as st
 import config
 from core import history, sarvam
 from core.ledger import rupees
-from ui.common import Book, plain, sarvam_call
+from ui.common import Book, just_spoken, plain, sarvam_call
 
 state = st.session_state
 SAMPLE = Path(__file__).parent.parent / "assets" / "sample-upi.png"
@@ -206,8 +206,9 @@ def explain(book: Book, rows: list[dict]):
                                key=f"{key}audio")
         typed = st.text_input("Or type it", placeholder=f"{name} was vegetables", max_chars=500,
                               label_visibility="collapsed", key=f"{key}typed").strip()
-        said = audio.getvalue() if audio else typed
-        if st.button("Use my answer", width="stretch"):
+        spoken = just_spoken(audio, "history")
+        said = audio.getvalue() if audio and (spoken or not typed) else typed
+        if st.button("Use my answer", width="stretch") or spoken:
             if said:
                 understand(book, rows, said)
             else:

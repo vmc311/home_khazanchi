@@ -6,7 +6,7 @@ import streamlit as st
 
 from core import db, ledger, sarvam, savings
 from ui import draw_savings, parts
-from ui.common import Book, plain, sarvam_call
+from ui.common import Book, just_spoken, plain, sarvam_call
 
 state = st.session_state
 ICONS = {"Fixed deposit": "🏦", "Recurring deposit": "🏦", "PF or PPF": "🏛️", "Gold": "🪙",
@@ -120,13 +120,14 @@ def close() -> None:
 def add(book: Book) -> None:
     form = state.setdefault("wealth_form", 0)
     st.subheader("Add what you own or owe")
-    audio = st.audio_input("Say it in one sentence. A rough amount is okay.", sample_rate=16000,
+    audio = st.audio_input("Tap the coin and say it. A rough amount is okay.", sample_rate=16000,
                            key=f"wealth-audio{form}")
     typed = st.text_input("Or type it", key=f"wealth-typed{form}",
                           placeholder="FD 2 latcham, gold loan 50000 baaki")
-    if st.button("Tell Khazanchi", type="primary", width="stretch"):
+    spoken = just_spoken(audio, "wealth")
+    if st.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
         heard = typed.strip()
-        if audio:
+        if audio and (spoken or not heard):
             data = audio.getvalue()
             key = hashlib.sha256(data).hexdigest()       # one recording is paid for once
             if key not in state:

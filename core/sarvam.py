@@ -9,6 +9,7 @@ import wave
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import lru_cache
 
 from sarvamai import SarvamAI
 
@@ -123,7 +124,8 @@ def shown(solved: list[tuple[str, dict]]) -> list[dict]:
         {"role": "assistant", "content": json.dumps(reply, ensure_ascii=False)})]
 
 
-KEYTERMS = ["Swiggy", "Zomato", "Blinkit", "Zepto", "Instamart", "Uber", "Ola", "Rapido"]
+KEYTERMS = ["Swiggy", "Zomato", "Blinkit", "Zepto", "Instamart", "Uber", "Ola", "Rapido",
+            "auto", "bus"]            # without these, a cut "auto" can turn into a brand
 
 
 @dataclass
@@ -160,7 +162,9 @@ def _chat(messages: list[dict], shape: dict, name: str, max_tokens: int, call: s
     resp = client().chat.completions(
         model="sarvam-105b", temperature=0, reasoning_effort="low", max_tokens=max_tokens,
         response_format={"type": "json_schema", "json_schema": {"name": name, "schema": shape}},
-        messages=messages, request_options={"max_retries": 4},      # a busy minute gives error 429
+        messages=messages,
+        # A busy minute gives error 429. A stuck call ends early, and the next try is quick.
+        request_options={"max_retries": 4, "timeout_in_seconds": 15},
     )
     usage = getattr(resp, "usage", None)
     read, wrote = (getattr(usage, k, 0) or 0 for k in ("prompt_tokens", "completion_tokens"))
@@ -172,7 +176,13 @@ def _chat(messages: list[dict], shape: dict, name: str, max_tokens: int, call: s
 
 
 def client() -> SarvamAI:
-    return SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"], timeout=60)
+    return _client(os.environ["SARVAM_API_KEY"])
+
+
+@lru_cache(maxsize=1)
+def _client(key: str) -> SarvamAI:
+    """One open line for all calls. A new one for each call costs one second or more."""
+    return SarvamAI(api_subscription_key=key, timeout=60)
 
 
 def transcribe(audio: bytes, mode: str | None = None) -> str:
@@ -185,6 +195,7 @@ def transcribe(audio: bytes, mode: str | None = None) -> str:
         language_code=config.STT_LANGUAGE,
         # shop names help the model; SDK 0.1.52 also sends "null" if this is left out
         keyterms=KEYTERMS,
+        request_options={"max_retries": 2, "timeout_in_seconds": 20},
     )
     _note("hear", started, seconds * config.PRICES["hear_second"],
           f"Saaras v4, {seconds:.1f} seconds")
@@ -373,6 +384,7 @@ def speak(text: str, codec: str = "mp3") -> bytes:
     resp = client().text_to_speech.convert(
         text=text, language_code="ta-IN", model=config.TTS_MODEL,
         speaker=config.TTS_VOICE, output_audio_codec=codec,
+        request_options={"max_retries": 2, "timeout_in_seconds": 25},
     )
     _note("speak", started, len(text) * config.PRICES["speak_letter"],
           f"Bulbul v4 Flash, {len(text)} letters")

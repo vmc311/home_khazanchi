@@ -5,7 +5,7 @@ import streamlit as st
 
 from core import asker, db, sarvam
 from ui import parts
-from ui.common import Book, sarvam_call
+from ui.common import Book, just_spoken, sarvam_call
 
 state = st.session_state
 
@@ -52,13 +52,14 @@ def choices(q: asker.Question, key: str) -> str:
 
 def own_words(book: Book, q: asker.Question, key: str) -> str:
     """Voice or text to one option. The words themselves are not stored."""
-    audio = st.audio_input("Speak your answer", sample_rate=16000, key=f"{key}audio")
+    audio = st.audio_input("Tap the coin and speak your answer", sample_rate=16000, key=f"{key}audio")
     typed = st.text_input("Or type it", key=f"{key}typed", max_chars=200)
     st.caption("Sarvam reads your words. The book keeps only the answer.")
-    if not st.button("Use my words", key=f"{key}use", width="stretch"):
+    spoken = just_spoken(audio, "question")
+    if not (st.button("Use my words", key=f"{key}use", width="stretch") or spoken):
         return ""
     heard = typed.strip()
-    if audio:
+    if audio and (spoken or not heard):
         data = audio.getvalue()
         name = f"{key}{hashlib.sha256(data).hexdigest()}"          # pay for one recording once
         if name not in state:

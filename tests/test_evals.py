@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 import config
 import core
-from core import books, sarvam
+from core import books, explore, sarvam
 from evals import cases, run
 from ui import live
 
@@ -41,7 +41,7 @@ def said(amount, sentence):
 # ---- the sentences ----
 
 def test_sets_have_their_size_and_no_doubles():
-    sizes = {"LOG": 60, "INTENT": 50, "ATTACK": 25, "HOME": 20, "REPLY": 20, "WEALTH": 12}
+    sizes = {"LOG": 60, "INTENT": 50, "ATTACK": 25, "HOME": 20, "REPLY": 20, "WEALTH": 12, "EXPLORE": 34}
     for name, size in sizes.items():
         rows = getattr(cases, name)
         keys = [r[:2] if name == "REPLY" else r[0].casefold() for r in rows]
@@ -171,12 +171,28 @@ def perfect(text, today, **context):
     return sarvam.ParseResult(made, "ok", intents.get(text, "log"))
 
 
+def perfect_question(text, *book):
+    """The right query for every question of the explore set."""
+    sarvam._note("read", 0, 0.02, "Sarvam-105B")
+    want = dict(cases.EXPLORE)[text]
+    if want == "other":
+        return explore.Asked("other")
+    want = {**want, **want.get("either", [{}])[0]}
+    unknown, period = want.pop("unknown", ""), want.pop("period", "months3")
+    want.pop("either", None)
+    days = [date.fromisoformat(d) for d in period] if isinstance(period, list) else [None, None]
+    return explore.Asked("ok", explore.Query(
+        period="dates" if days[0] else period, first=days[0], last=days[1],
+        **{"split": "", **want}), [unknown] if unknown else [])
+
+
 @pytest.fixture
 def folder(tmp_path, monkeypatch, modules):
     monkeypatch.setattr(run, "HERE", tmp_path)
     monkeypatch.setattr(run, "HISTORY", tmp_path / "history")
     monkeypatch.setattr(sarvam, "parse_expenses", perfect)
     monkeypatch.setattr(sarvam, "word_answer", lambda item, facts: "இது [BILLS] கட்டணம்.")
+    monkeypatch.setattr(explore, "parse_question", perfect_question)
     return tmp_path
 
 
@@ -247,7 +263,7 @@ def test_compare_leaves_out_lost_calls_and_new_answers():
 def test_full_run_passes_and_keeps_the_result(folder, capsys):
     assert run.main([]) == 0
     text = capsys.readouterr().out
-    assert "197 cases. This will cost about ₹" in text and "60 of 60" in text
+    assert "231 cases. This will cost about ₹" in text and "60 of 60" in text
     assert "No earlier run" in text and "20 of 20" in text
     report = (folder / "report.md").read_text(encoding="utf-8")
     assert "For two Tamil speakers" in report

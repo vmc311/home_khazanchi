@@ -49,7 +49,7 @@ The tests use stand-ins for Sarvam. They prove the code, not the quality of the 
 
 - Ask before you buy: up to three facts from the book, and no verdict. It never slows down a need.
 - Evening line: one fact about the day, after 6 PM
-- Sunday review: one win, up to three leaks and one step. It opens after four logged days, and it
+- Sunday review: one win, what was extra this week, and one step. It opens after four logged days, and it
   checks last week's step. Numbered cards show each fact in the order of the voice.
 - A delivery nudge, once a week at most, on the 5th delivery order in 7 days
 
@@ -157,7 +157,7 @@ Do this once a month. The deals are in `DEALS` in `core/deals.py`.
     python -m pip install -r requirements-dev.txt
     python -m pytest                      # no key needed, no credit used
     python -m evals.run --limit 3         # a small, cheap run with the real models
-    python -m evals.run                   # all 197 cases, about ₹4.50 before GST
+    python -m evals.run                   # all 231 cases, about ₹5.20 before GST
     python -m evals.run --only log,intent # chosen sets
     python -m evals.run voice_test        # also your recordings, 01.wav to 20.wav
     python make_demo_audio.py             # saves the demo voice for a safe demo
@@ -200,7 +200,7 @@ Each evals run compares its cases with the last run, and keeps the results in
 - Insight cards in the review, an overview and charts in Savings, and smaller text
 - First talk with a new family, saved facts and one question a day
 - Ask before you buy, a wish list, the evening line and the cost meter
-- Live scenarios with "Run all", and 197 eval cases
+- Live scenarios with "Run all", and 231 eval cases
 - Entries page with income, transfers, accounts, budgets and recurring entries
 - New look: grey paper, gold coins, week ticket, calendar cards and coin stacks
 - Sunday review with Tamil voice, a goal, and a separate book for each visitor

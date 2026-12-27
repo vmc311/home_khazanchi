@@ -47,6 +47,8 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
   box-shadow:inset 0 0 0 4px #F7BD31,inset 0 0 0 5px #D8930F,0 3px 0 #B87408,0 8px 16px var(--shade)}
 [data-testid=stAudioInputActionButton] *{color:#4A2B00!important}
 [data-testid=stAudioInputActionButton] svg{inline-size:26px!important;block-size:26px!important}
+[data-testid=stAudioInput]:has([aria-label="Stop recording"])::after{content:"Listening. Tap the coin when you finish.";
+  display:block;margin-block-start:10px;font-weight:650;color:var(--ink)}
 .st-key-pane-ticket{overflow:clip}
 :focus-visible{outline:3px solid var(--link)!important;outline-offset:2px}
 

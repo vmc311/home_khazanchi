@@ -199,7 +199,7 @@ def week(book, **more):
     return review.facts(db.load(book), MON, {"cut": 15}, **more)
 
 
-def test_kept_group_is_a_leak_but_not_a_step(book):
+def test_kept_group_is_a_habit_but_not_a_step(book):
     db.add([pay(MON + timedelta(days=i), 200, "Swiggy", "Restaurants") for i in range(4)]
            + [pay(MON + timedelta(days=i), 100, "Uber", "Transport") for i in range(4)],
            "text", "Asha", book)
@@ -208,12 +208,12 @@ def test_kept_group_is_a_leak_but_not_a_step(book):
     kept = told.kept(db.facts(book))
     assert kept == {"Food delivery"}
     got = week(book, kept=kept)
-    assert [x["group"] for x in got["leaks"]] == ["Food delivery", "Cabs"]
+    assert [x["group"] for x in got["often"]] == ["Food delivery", "Cabs"]
     assert [x["group"] for x in review.steps(got)] == ["Cabs"] and got["step"]["group"] == "Cabs"
     assert week(book, kept={"Food delivery", "Cabs"})["step"] is None
 
 
-def test_one_time_is_not_a_leak_but_stays_in_the_totals(book):
+def test_one_time_is_not_extra_but_stays_in_the_totals(book):
     db.add([pay(MON - timedelta(weeks=i), 1000, "Store", "Shopping") for i in range(3)]
            + [pay(MON + timedelta(days=1), 12000, "Croma", "Shopping")], "text", "Asha", book)
     assert week(book)["leaks"][0]["amount"] == 12000

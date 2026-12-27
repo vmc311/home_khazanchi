@@ -382,5 +382,5 @@ def screen(book: Book) -> None:
             budgets_view(book, month)
     if left := book.days_to_insights:
         st.caption(f"Your review opens after {left} more logged {'day' if left == 1 else 'days'}.")
-    elif st.button("See what these entries show", icon=":material/water_drop:", width="stretch"):
+    elif st.button("See what these entries show", icon=":material/trending_up:", width="stretch"):
         go("Review")

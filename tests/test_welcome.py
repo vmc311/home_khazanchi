@@ -279,13 +279,13 @@ def test_first_screen_shows_one_worked_example(monkeypatch, fresh):
     for name, kind, amount in (("Auto", "Transport", "₹80"), ("Swiggy", "Restaurants", "₹450")):
         assert f"<strong>{name}</strong><b>{amount}</b><small>{kind}</small>" in text
         assert config.ICONS[kind] in text
-    assert text.index("For example") < text.index("<mark>") < text.index("It notices a leak")
+    assert text.index("For example") < text.index("<mark>") < text.index("It notices extra spending")
     assert db.load(path(fresh)).empty                   # it is not the visitor's own data
 
 
 def test_example_is_only_on_the_first_screen(fresh):
     press(fresh, "Start our book")
-    assert "It notices a leak" not in words(fresh)
+    assert "It notices extra spending" not in words(fresh)
     assert "Log an expense first" in [b.label for b in fresh.button]
 
 

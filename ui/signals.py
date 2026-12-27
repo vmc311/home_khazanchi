@@ -1,6 +1,6 @@
 """One look for each kind of insight, used on every page, so the eye knows it before it reads.
 
-A leak is a drop, a deal is a price tag, a win is a coin, and a bill is a calendar page.
+Extra spending is an arrow up, a deal is a price tag, a win is a coin, and a bill is a calendar page.
 Each function returns HTML. All user text goes through html.escape.
 """
 import re
@@ -9,9 +9,10 @@ from html import escape
 from core.ledger import rupees
 from ui.parts import COIN, picture
 
-DROP = picture('<svg viewBox="0 0 40 40"><path d="M20 3C14 12 7 18 7 25.500a13 12.500 0 0 0 26 0C33 18 26 12 20 3z" '
-               'fill="#2f7fc4"/><path d="M13 25a7 7 0 0 0 5 7" fill="none" stroke="#bfe0fa" stroke-width="3" '
-               'stroke-linecap="round"/></svg>', 'width="40" height="40"')
+# white on this blue has 4.6:1, and the badge has 3:1 on a light and on a dark pane
+UP = picture('<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#3a74c9"/>'
+             '<path d="M20 30V11M12 18.500L20 10.500l8 8" fill="none" stroke="#fff" stroke-width="4" '
+             'stroke-linecap="round" stroke-linejoin="round"/></svg>', 'width="40" height="40"')
 TAG = picture('<svg viewBox="0 0 40 40"><path d="M5 7a3 3 0 0 1 3-3h12l16 16a3 3 0 0 1 0 4L24 36a3 3 0 0 1-4 0L5 20z" '
               'fill="#0b8a3e"/><circle cx="13" cy="12" r="3" fill="#fff"/><path d="M17 23l6-6M21 27l6-6" '
               'stroke="#c9f2d8" stroke-width="2.500" stroke-linecap="round"/></svg>', 'width="40" height="40"')
@@ -21,7 +22,7 @@ PAGE = picture('<svg viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="29
                '<path d="M12 24h16M12 29h10" stroke="#808086" stroke-width="2.500" stroke-linecap="round"/></svg>',
                'width="40" height="40"')
 
-KINDS = {"leak": (DROP, "Leak"), "deal": (TAG, "Deal"), "win": (COIN, "Win"), "bill": (PAGE, "Bill")}
+KINDS = {"extra": (UP, "Extra"), "deal": (TAG, "Deal"), "win": (COIN, "Win"), "bill": (PAGE, "Bill")}
 
 CSS = """
 .sig-top{display:flex;align-items:center;gap:10px}
@@ -55,7 +56,7 @@ def top(kind: str, word: str = "") -> str:
 
 def signal(kind: str, before: str, amount: float | None = None, after: str = "",
            note: str = "", word: str = "") -> str:
-    """One insight: signal("leak", "", 2045, "leaked this week", "Mostly food delivery")."""
+    """One insight: signal("extra", "", 1740, "more than usual", "Mostly food delivery")."""
     number = f"<b>{rupees(amount)}</b>" if amount is not None else ""
     line = " ".join(x for x in (escape(before), number, escape(after)) if x)
     small = f'<p class="sig-note">{escape(note)}</p>' if note else ""

@@ -1,7 +1,7 @@
 """Names and lists you may want to change. Edit here; no other file needs it."""
 
 APP_NAME = "Home Khazanchi"
-TAGLINE = "Say what you spent, in your own language. Every Sunday, hear where your money leaked."
+TAGLINE = "Say what you spent, in your own language. Every Sunday, hear where you spent more than usual."
 
 SPACE_NAME = "Our home"
 MEMBERS = ["Me", "Partner"]      # used until the family fills in the setup form

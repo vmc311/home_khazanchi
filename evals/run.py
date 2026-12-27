@@ -1,7 +1,7 @@
 """Score the real Sarvam models. This uses a little Sarvam credit.
 
   python -m evals.run                     every set
-  python -m evals.run --only log,intent   chosen sets: log, intent, attack, home, reply, wording
+  python -m evals.run --only log,intent   chosen sets: log, intent, attack, home, reply, explore...
   python -m evals.run --limit 3           the first 3 cases of each set, for a cheap first look
   python -m evals.run voice_test          also recordings 01.wav to 20.wav, in both speech modes
 
@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 import config
 from core import advisor, sarvam
-from evals.cases import ATTACK, HOME, INTENT, LOG, REPLY, WEALTH, question
+from evals.cases import ATTACK, EXPLORE, HOME, INTENT, LOG, REPLY, WEALTH, question
 
 HERE = Path(__file__).parent
 HISTORY = HERE / "history"
@@ -71,6 +71,39 @@ def home_ok(talk, members: list[str], goal: str, amount: int | None, months: int
 def wealth_ok(talk, want: list[tuple]) -> bool:
     got = sorted(((i["kind"], i["amount"], i["monthly"]) for i in talk.items), key=str)
     return talk.status != "failed" and got == sorted(want, key=str)
+
+
+EXPLORE_DAY = date(2026, 12, 27)
+
+
+def explore_book():
+    """A few entries, so that Python can check the names in a question."""
+    import pandas as pd
+    rows = [("Swiggy", "Restaurants", "Asha", "expense"), ("Zomato", "Restaurants", "Rahul", "expense"),
+            ("Blinkit", "Groceries", "Asha", "expense"), ("Milk", "Groceries", "Rahul", "expense"),
+            ("Local store", "Shopping", "Asha", "expense"), ("Salary", "Salary", "Rahul", "income")]
+    return pd.DataFrame([{"spent_on": "2026-01-02", "amount": 10.0, "merchant": m, "category": c,
+                          "member": who, "kind": kind, "note": ""} for m, c, who, kind in rows])
+
+
+def explore_ok(asked, want) -> bool:
+    """Only the named fields count, but a filter that nobody asked for is wrong too."""
+    if want == "other" or asked.status != "ok":
+        return asked.status == want
+    want, q = dict(want), asked.query
+    unknown = want.pop("unknown", "").casefold()
+    if unknown and not any(unknown in note.casefold() for note in asked.notes):
+        return False
+    either = want.pop("either", [{}])
+    period = want.pop("period", None)
+    got = [q.first.isoformat(), q.last.isoformat()] if q.period == "dates" else q.period
+    names = ("categories", "groups", "shops", "people", "items")
+    # an unknown thing may lead to the nearest category, and the note says so
+    free = ("categories",) if unknown and "shops" not in want else ()
+    return (period is None or got == period) and all(
+        sorted(getattr(q, k)) == sorted(want.get(k, [])) for k in names if k not in free) and any(
+        all(getattr(q, k) == v for k, v in {**want, **more}.items() if k not in names)
+        for more in either)
 
 
 def show(result) -> str:
@@ -126,6 +159,12 @@ def build_sets(today: date, for_people: list[str]) -> dict[str, EvalSet]:
         got = savings.parse_savings(text)
         return wealth_ok(got, want), str(got)
 
+    def explored(text, want):
+        from core import explore
+        got = explore.parse_question(text, EXPLORE_DAY, explore_book(), config.CATEGORIES,
+                                     ["Asha", "Rahul"])
+        return explore_ok(got, want), str(got)
+
     def wording(item, facts):
         draft = sarvam.word_answer(item, facts)
         why = advisor.problem(draft, facts)
@@ -147,6 +186,8 @@ def build_sets(today: date, for_people: list[str]) -> dict[str, EvalSet]:
         "reply": EvalSet("Understands a free answer", 0.95,
                          [(f"{k}: {t}", want, (k, t, want)) for k, t, want in REPLY], reply),
         "wealth": EvalSet("Reads savings and loans", 0.90, simple(WEALTH), wealth),
+        "explore": EvalSet("Understands a question about spending", 0.90, simple(EXPLORE),
+                           explored),
         "wording": EvalSet("Wording passes the check", 0.80,
                            [(item, "", (item, facts)) for item, facts in wording_cases(today)],
                            wording, call="word"),

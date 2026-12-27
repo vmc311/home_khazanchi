@@ -8,7 +8,7 @@ import streamlit as st
 import config
 from core import books, db, home, ledger, sarvam
 from ui import parts, signals, theme
-from ui.common import DEMO, Book, go, plain, sarvam_call
+from ui.common import DEMO, Book, go, just_spoken, plain, sarvam_call
 from ui.log import PROMISE
 
 state = st.session_state
@@ -96,10 +96,10 @@ def example() -> str:
     """One made-up sentence, what the book writes, and what it notices. No Sarvam call."""
     rows = [{"merchant": m, "category": c, "amount": a} for m, c, a in EXAMPLE]
     wrote = [(config.ICONS[r["category"]], r["merchant"], r["category"], r["amount"]) for r in rows]
-    leak = signals.signal("leak", "", 1350, "on food delivery",
-                          "3 orders this week. A usual week is ₹900.", word="It notices a leak")
+    extra = signals.signal("extra", "", 450, "more on food delivery",
+                           "₹1,350 this week. A usual week is ₹900.", word="It notices extra spending")
     return (f"<div><small>For example, you say</small>{signals.heard(SENTENCE, rows)}</div>"
-            f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{leak}</div>")
+            f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{extra}</div>")
 
 
 def start(book: Book) -> None:
@@ -123,11 +123,12 @@ def first(book: Book) -> None:
     st.write("Say your names, one goal, the amount and the time. For example:")
     st.caption("“We are Asha and Rahul. We want a school fund of 60000 in 2 years.”")
     st.caption("“Naanga Meena, Karthik. Bike vaanganum, onnara latcham, oru varushathula.”")
-    audio = st.audio_input("Speak for up to 30 seconds.", sample_rate=16000,
+    audio = st.audio_input("Tap the coin and speak", sample_rate=16000,
                            key=name_of(book, f"audio{turn}"))
     typed = st.text_input("Or type it", placeholder="We are Asha and Rahul...", max_chars=500,
                           key=name_of(book, f"typed{turn}")).strip()
-    if st.button("Tell Khazanchi", type="primary", width="stretch"):
+    spoken = just_spoken(audio, "welcome")
+    if st.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
         if audio or typed:
             listen(book, audio.getvalue() if audio else b"", typed)
         else:

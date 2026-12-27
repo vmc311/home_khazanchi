@@ -144,17 +144,18 @@ def test_empty_book(book):
     assert speech.review_script(got)
 
 
-def test_first_week_has_repeat_leak_only(book):
+def test_first_week_has_a_habit_and_no_extra(book):
     got = facts(book, [row(MON + timedelta(days=i), a) for i, a in enumerate((300, 400, 500))])
-    assert [(x["reason"], x["amount"]) for x in got["leaks"]] == [("repeat", 700)]
+    assert got["leaks"] == [] and got["new"]
+    assert [(x["orders"], x["week"], x["usual"]) for x in got["often"]] == [(3, 1200, None)]
     assert got["range"] is None
     assert got["partial"]
     assert got["win"] == {"kind": "days", "days": 3}
 
 
-def test_rent_is_never_a_leak(book):
+def test_rent_is_never_extra(book):
     got = facts(book, [row(MON + timedelta(days=i), 25000, "Rent", "") for i in range(4)])
-    assert got["leaks"] == []
+    assert got["leaks"] == got["often"] == []
 
 
 def test_missed_days_are_not_a_win(book):
@@ -179,7 +180,7 @@ def test_step_is_checked_next_week(book):
 def test_month_boundary(book):
     monday = date(2026, 11, 30)
     got = facts(book, [row(monday + timedelta(days=i), 200) for i in range(3)], monday=monday)
-    assert got["leaks"][0]["week"] == 600
+    assert got["often"][0]["week"] == 600
 
 
 @pytest.mark.parametrize("today", [TODAY + timedelta(days=i) for i in range(-3, 8)])
@@ -189,7 +190,7 @@ def test_demo_story_is_the_same_on_any_day(book, today):
     got = review.facts(db.load(book), week, demo.FAMILY, moves=db.goal_moves(book),
                        previous=db.load_step(week - timedelta(weeks=1), book))
     assert [(x["group"], x["amount"]) for x in got["leaks"]] == [
-        ("Food delivery", 1040), ("Quick commerce", 580), ("Cabs", 425)]
+        ("Food delivery", 755), ("Quick commerce", 560), ("Cabs", 425)]
     assert got["win"]["group"] == "Shopping"
     assert got["last_step"]["status"] == "lower"
     assert got["range"]["low"] < got["range"]["high"] < got["group_total"]
@@ -201,12 +202,10 @@ def test_script_says_every_number(book):
     got = review.facts(db.load(book), MON, demo.FAMILY,
                        previous=db.load_step(MON - timedelta(weeks=1), book))
     script = speech.review_script(got)
-    numbers = [x["amount"] for x in got["leaks"]] + [
-        got["win"]["amount"], got["step"]["value"],
-        got["last_step"]["before"], got["last_step"]["after"]]
+    numbers = [got["win"]["amount"], 1740, got["leaks"][0]["amount"], got["step"]["value"]]
     assert all(speech.tamil_number(n) in script for n in numbers)
     assert not any(c.isdigit() or c == "₹" for c in script)
-    assert len(script) < 2500                # limit of one Bulbul call
+    assert len(script) < 350                 # about 20 seconds
 
 
 def test_nudge_counts_seven_days(book):

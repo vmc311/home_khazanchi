@@ -1,4 +1,5 @@
 """Shared parts of the screens."""
+import hashlib
 import html
 import os
 import re
@@ -14,7 +15,7 @@ from ui import parts
 
 # The tab bar: page, then icon and label. The page "More" opens from the icon at the top.
 PAGES = {"Log": ("mic", "Talk"), "Entries": ("receipt_long", "Entries"),
-         "Review": ("water_drop", "Review"), "Goal": ("savings", "Savings"),
+         "Review": ("trending_up", "Review"), "Goal": ("savings", "Savings"),
          "Deals": ("sell", "Deals")}
 OWN, DEMO = "My book", "Demo family"        # the two values of state.view
 
@@ -93,7 +94,7 @@ def go(page: str) -> None:
 def forget() -> None:
     """Clear everything that belongs to one book."""
     for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month", "found", "found_note", "opened",
-                "history"):
+                "history", "explore"):
         st.session_state.pop(key, None)
 
 
@@ -102,6 +103,7 @@ WAIT = {"transcribe": "Hearing your words...", "speak": "Getting the voice ready
         "parse_expenses": "Reading what you said...", "parse_home": "Reading what you said...",
         "parse_savings": "Reading what you said...", "parse_reply": "Reading what you said...",
         "photo_text": "Reading the screenshot. This takes about 10 seconds.",
+        "parse_question": "Looking in your book...",
         "parse_history": "Finding your payments...", "parse_answers": "Reading what you said..."}
 
 
@@ -137,6 +139,19 @@ def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None
         if book and lines:
             db.add_usage(lines, book.today, book.path)
     return None
+
+
+def just_spoken(audio, name: str) -> bool:
+    """True once for each new recording. To stop speaking is to send: nobody looks for a button.
+
+    The mark comes before the call, so a call that fails does not repeat by itself."""
+    if not audio:
+        return False
+    mark = hashlib.sha256(audio.getvalue()).hexdigest()
+    if st.session_state.get(f"sent-{name}") == mark:
+        return False
+    st.session_state[f"sent-{name}"] = mark
+    return True
 
 
 def plain(text) -> str:

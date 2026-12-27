@@ -1,7 +1,8 @@
 """The rules of the Sunday review. Plain Python, no AI.
 
-A week runs from Monday to Sunday. Only the groups in config.py can be leaks.
-A leak is money to look at. It is not a saving until the next week is lower.
+A week runs from Monday to Sunday. Extra is this week minus the usual week, for each group in
+config.py. It is money to look at. It is not a saving until the next week is lower.
+Saved reviews keep the older name of the list, "leaks", so that they still load.
 """
 import re
 from datetime import date, timedelta
@@ -14,7 +15,7 @@ from config import CATEGORY_GROUPS, DELIVERY, SHOPS
 
 MIN_GAP = 100          # rupees
 MIN_SHARE = 0.20       # 20% of the usual amount
-REPEAT = 3             # orders in one week
+REPEAT = 3             # orders in one week are a habit
 FULL_WEEK = 4          # days logged for a review that is not partial
 NUDGE_AT = 5           # delivery orders in 7 days
 
@@ -91,23 +92,35 @@ def _usual(df: pd.DataFrame, monday: date, group: str | None = None) -> float | 
 # ---- the parts of the review ----
 
 def leaks(df: pd.DataFrame, monday: date) -> list[dict]:
-    """At most three. The list is never filled up with weak ones."""
-    week, out = in_week(df, monday), []
+    """The extra of each group that is clearly above its usual week, the largest first."""
+    out = [{**x, "amount": x["week"] - x["usual"]} for x in _groups(df, monday)
+           if _above(x["week"], x["usual"])]
+    return sorted(out, key=lambda x: -x["amount"])
+
+
+def habits(df: pd.DataFrame, monday: date) -> list[dict]:
+    """Groups with many orders that are not extra: about the usual, or no usual is known yet."""
+    out = [x for x in _groups(df, monday) if x["orders"] >= REPEAT
+           and not _above(x["week"], x["usual"]) and not _above(x["usual"], x["week"], x["usual"])]
+    return sorted(out, key=lambda x: -x["week"])
+
+
+def _groups(df: pd.DataFrame, monday: date) -> list[dict]:
+    week = in_week(df, monday)
+    out = []
     for group, rows in week[week.group.notna()].groupby("group"):
-        total, count = float(rows.amount.sum()), len(rows)
         usual = _usual(df, monday, group)
-        found = []
-        if usual is not None and total - usual >= max(MIN_GAP, MIN_SHARE * usual):
-            found.append((total - usual, "over usual"))
-        if count >= REPEAT:
-            found.append((total - float(rows.amount.max()), "repeat"))
-        if found:
-            amount, reason = max(found)
-            fees = float(rows.fee.fillna(0).sum())
-            out.append({"group": group, "amount": round(amount), "reason": reason,
-                        "orders": count, "week": round(total), "fees": round(fees),
-                        "usual": None if usual is None else round(usual)})
-    return sorted(out, key=lambda x: -x["amount"])[:3]
+        out.append({"group": group, "orders": len(rows), "week": round(float(rows.amount.sum())),
+                    "fees": round(float(rows.fee.fillna(0).sum())),
+                    "usual": None if usual is None else round(usual)})
+    return out
+
+
+def _above(high: float | None, low: float | None, usual: float | None = None) -> bool:
+    """A clear gap: ₹100 and 20% of the usual amount. Unknown is never a gap."""
+    if high is None or low is None:
+        return False
+    return high - low >= max(MIN_GAP, MIN_SHARE * (low if usual is None else usual))
 
 
 def win(df: pd.DataFrame, monday: date, days: int, set_aside: float = 0) -> dict:
@@ -162,11 +175,12 @@ def step_result(df: pd.DataFrame, monday: date, previous: dict | None, days: int
 
 
 def steps(facts: dict) -> list[dict]:
-    """One possible step for each leak. The value is one average order.
+    """Up to three possible steps: the extra ones, then habits. The value is one average order.
 
-    A group that the family wants to keep stays in the leaks, but it is never a step."""
+    A group that the family wants to keep stays in the lists, but it is never a step."""
+    rows = [*facts["leaks"], *facts.get("often", ())]
     return [{"group": x["group"], "before": x["week"], "value": round(x["week"] / x["orders"])}
-            for x in facts["leaks"] if x["group"] not in facts.get("kept", ())]
+            for x in rows if x["group"] not in facts.get("kept", ())][:3]
 
 
 def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = frozenset(),
@@ -175,9 +189,12 @@ def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = froze
     """Everything that the screen shows and the voice says.
 
     kept: groups that are never a step. once: ids of one-time expenses. They stay in every
-    total, but a leak, a win and a step compare the week without them."""
+    total, but the extra, a win and a step compare the week without them,
+    and without the entries that the app adds by itself."""
     df = tag(df)
     calm = df[~df.id.isin(once)] if once else df
+    if "recurring_id" in calm:              # a planned monthly payment is no surprise in its week
+        calm = calm[calm.recurring_id.isna()]
     week = in_week(df, monday)
     days = days_logged(df, set(quiet), monday)
     end = (monday + timedelta(days=6)).isoformat()
@@ -186,7 +203,9 @@ def facts(df: pd.DataFrame, monday: date, profile: dict, quiet: set[str] = froze
         "week_start": monday.isoformat(), "days": days, "partial": days < FULL_WEEK,
         "total": round(float(week.amount.sum())),
         "group_total": round(float(week[week.group.notna()].amount.sum())),
-        "leaks": leaks(calm, monday), "win": win(calm, monday, days, aside),
+        "leaks": leaks(calm, monday), "often": habits(calm, monday),
+        "new": len(_history(calm, monday)) < 2,      # no usual week is known yet
+        "win": win(calm, monday, days, aside),
         "range": weekly_range(df, monday, profile.get("cut", 15)),
         "last_step": step_result(calm, monday, previous, days),
         "kept": sorted(kept),

@@ -217,7 +217,7 @@ The interface is grey, white and near black. Color belongs to objects, not to de
 - **Green (#00B040), `level`:** the filled part of a tick line, and today's dot. It shows a level. It does not mean "good spending".
 - **Error (#A3262A):** a field that needs a correction, and a delete. Never use it for spending.
 
-A leak is not an error. Show it with a drop, a name and an amount in ink. A tall coin stack keeps an ink label, because high spending is not good news and not a failure.
+Extra spending is not an error. Show it with a blue up arrow, a name and an amount in ink. A tall coin stack keeps an ink label, because high spending is not good news and not a failure.
 
 The dark theme turns the desk to charcoal, and the main button to white. The coins and the calendar cards keep their colors.
 
@@ -310,8 +310,8 @@ Things move only when something changes. Nothing loops while the person reads.
 
 - **Tone of voice:** calm, warm, exact. Speak like a helpful cousin who is good with money. Do not scold, cheer loudly or sell.
 - **Capitalization:** sentence case everywhere. No labels in all capitals.
-- **Terminology:** use expense, leak, win, step, Sunday review, book, partner and set aside. Do not say spend tracker, overspend, budget failure or streak.
-- **Leaks and savings:** a leak is money to look at. Never call it a saving.
+- **Terminology:** use expense, extra this week, usual, win, step, Sunday review, book, partner and set aside. Do not say leak, spend tracker, overspend, budget failure or streak.
+- **Extra and savings:** extra is this week minus a usual week. Less extra is not yet a saving.
 - **Button and action labels:** name the result: "Read my expenses", "Keep this step", "Record it". Do not use "Submit" or "OK".
 - **Empty states:** say what comes next: "Your first review comes on Sunday. Log a few days first."
 - **Error states:** say what happened and what to do: "I could not read the reply. Fill in the row by hand, or try again."
@@ -329,16 +329,19 @@ Things move only when something changes. Nothing loops while the person reads.
 - **Entry row.** Icon, shop and amount on the first line. Category, account and person on the second line. A tap opens the edit form.
 - **Saved.** The category icon with a green check, the amount, then Undo and Log another.
 - **Answer before a purchase.** Item, price, up to three facts, then the choices. All choices look equal. A dark "Buy it" button would push the family.
-- **Leak row.** Drop with its place in the voice, name, amount and reason. Three rows at most, in one card. A tap opens the sum.
+- **Extra row.** Name, amount above usual and reason. Three rows at most, in one card. A tap opens the sum.
 - **Tab bar.** Glass capsule with five tabs: Talk, Entries, Review, Savings, Deals.
-- **Insight signal.** One object for each kind, the same on every page: a blue drop for a leak, a green tag for a deal, a gold coin for a win, a calendar page for a bill. The word is always next to the object. `@ui/signals.py` draws them.
-- **Review hero.** The leaks total first, then one drop for each cause, sized by its amount.
+- **Insight signal.** One object for each kind, the same on every page: a blue up arrow for extra spending, a green tag for a deal, a gold coin for a win, a calendar page for a bill. The word is always next to the object. `@ui/signals.py` draws them.
+- **Review hero.** The extra total first, then one bar for each kind: grey is usual, blue is extra.
+- **Review player.** Four short lines, about 20 seconds. CC shows the Tamil line and its English, and the card that it speaks about gets an outline.
+- **Microphone.** To stop a recording is to send it. While it records, a line says how to finish.
+- **Explore.** One sentence, one chart, up to three facts. The filters show what was understood.
 - **Range band.** A grey band for the weekly range and a pin for this week. The title says above, inside or below.
 - **Deals total.** One large green price tag, the only colored card. The Deals tab shows the same count.
 - **Deal badge.** A short name on a color, drawn by us. Never a company's own logo.
 - **Deal card.** Old price struck out, new price next to it, and the difference on a green tag. A deal that does not pay has a dashed edge and a grey tag.
-- **Insight on the Talk page.** One signal and one button: leaks first, else a deal, else a bill that comes soon.
-- **First screen.** One example, from the spoken words to the entries to a leak. One dark button.
+- **Insight on the Talk page.** One signal and one button: extra spending first, else a deal, else a bill that comes soon.
+- **First screen.** One example, from the spoken words to the entries to what was extra. One dark button.
 - **Buttons.** One dark button in a section. Other buttons are white paper.
 - **Inputs.** The label sits above the field and stays visible.
 - **Focus ring.** 3px in ink, with a 2px gap, on `:focus-visible`.

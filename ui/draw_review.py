@@ -7,17 +7,20 @@ from ui.parts import escape
 CSS = """
 .st-key-screen-Review .stHeading,.st-key-saving-Overview .stHeading{padding-block-end:8px}
 .st-key-pane-hero .sig-line{margin-block-start:4px}
-.leak-drops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-block:12px 0;text-align:center}
-.leak-drops>div{display:grid;grid-template-rows:64px auto auto;justify-items:center;align-content:start}
-.leak-drops img{block-size:auto;align-self:end}
-.leak-drops b{font-size:1.25rem;font-weight:700;line-height:1.3;margin-block-start:6px;font-variant-numeric:tabular-nums}
-.leak-drops span{font-size:.9375rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.extra-rows{display:grid;gap:12px;margin-block:14px 4px}
+.extra-rows .pair{font-weight:600}.extra-rows .pair b{font-size:1.125rem;font-weight:700}
+.extra-bar{display:flex;gap:2px;block-size:14px;margin-block-start:4px}
+.extra-bar i{border-radius:4px;background:var(--off);min-inline-size:2px}
+.extra-bar i.more{background:#3a74c9}
+.st-key-pane-win{padding:12px 20px!important}
+.spoken-lines{display:grid;gap:10px;margin-block-start:8px}
+.spoken-lines p{margin:0!important;line-height:1.7}.spoken-lines small{display:block;line-height:1.4}
 .say-line{display:flex;align-items:center;gap:12px;font-weight:600;line-height:1.35}
 .say-line>img{flex:none;inline-size:32px;block-size:32px}
 .say-line>div{flex:1;min-inline-size:0;overflow-wrap:anywhere}
 .say-line small{display:block;font-weight:500;line-height:1.4}
 .say-line b{font-size:1.125rem;font-weight:700;font-variant-numeric:tabular-nums}
-.leak-rows{display:grid;gap:14px;margin-block-start:10px}
+.say-rows{display:grid;gap:14px;margin-block-start:10px}
 .say-title{font-size:1.125rem;font-weight:650;line-height:1.3}
 .sum{display:grid;font-size:.9375rem}
 .sum div{display:flex;justify-content:space-between;gap:12px;padding-block:5px;color:var(--muted)}
@@ -30,23 +33,36 @@ CSS = """
 .range .band{position:absolute;inset-block:0;border-radius:6px;background:var(--faint)}
 .range .pin{position:absolute;inset-block:-7px;inline-size:5px;border-radius:3px;background:var(--ink);
   box-shadow:0 0 0 2px var(--pane)}
+/* the player is above the tab bar and its fade, so its captions stay in view while the page moves */
+.st-key-player{position:fixed!important;z-index:100;inset-inline:0;margin-inline:auto;
+  inset-block-end:calc(86px + env(safe-area-inset-bottom));inline-size:min(100vw - 24px,32rem)!important;max-inline-size:none!important}
+.stMainBlockContainer:has(.st-key-player){padding-block-end:calc(360px + env(safe-area-inset-bottom))}
+.spoken{outline:3px solid #3a74c9;outline-offset:3px}
 """
 
 
-def hero(leaks: list[dict], dates: str) -> str:
-    """The answer first: all leaks together, then one drop for each. More money, a larger drop."""
-    if not leaks:
-        return signals.signal("leak", "No large leak", word=dates)
-    top = max(x["amount"] for x in leaks)
-    drops = ""
-    for x in leaks:
-        # the area follows the amount, so the side follows its root
-        side = max(64 * (x["amount"] / top) ** .5, 16) if top else 16
-        drop = signals.DROP.replace("<img ", f'<img style="inline-size:{side:.0f}px" ', 1)
-        drops += (f"<div>{drop}"
-                  f'<b>{rupees(x["amount"])}</b><span>{escape(x["group"])}</span></div>')
-    return (signals.signal("leak", "", sum(x["amount"] for x in leaks), "to look at", word=dates)
-            + f'<div class="leak-drops">{drops}</div>')
+def hero(facts: dict, dates: str) -> str:
+    """The answer first: the total extra, then one bar for each kind, its usual part in grey."""
+    rows, often = facts["leaks"], facts["often"]
+    if not rows:
+        if facts["new"]:
+            return signals.signal("extra", "No usual week yet", note="It needs two earlier weeks.",
+                                  word=dates) + habits(often)
+        return signals.signal("extra", "No large extra", word=dates)
+    top = max(x["week"] for x in rows)
+    bars = "".join(
+        f'<div><div class="pair"><span>{escape(x["group"])}</span><b>+{rupees(x["amount"])}</b></div>'
+        f'<div class="extra-bar" aria-hidden="true"><i style="inline-size:{x["usual"] / top:.1%}"></i>'
+        f'<i class="more" style="inline-size:{x["amount"] / top:.1%}"></i></div></div>' for x in rows)
+    return (signals.signal("extra", "", speech.extra(facts), "more than usual",
+                           "Grey is your usual week.", dates)
+            + f'<div class="extra-rows">{bars}</div>')
+
+
+def habits(rows: list[dict]) -> str:
+    """Many orders that are not extra. They have no part in the total."""
+    return ('<div class="say-rows">' + "".join(line("", x["group"], speech.habit_text(x) + ".")
+                                               for x in rows) + "</div>") if rows else ""
 
 
 def title(text: str) -> str:
@@ -73,25 +89,27 @@ def last_step(result: dict) -> str:
                 speech.last_step_text(result).removeprefix(f"{name}. "))
 
 
-def leak(x: dict, when: str = "this week") -> str:
-    """Where the amount comes from. The largest payment of a repeat is not in it."""
-    if x["reason"] == "repeat":
-        text = (f"{x['orders']} times for {rupees(x['week'])}, "
-                f"without the largest ({rupees(x['week'] - x['amount'])}).")
-    else:
-        text = f"{rupees(x['week'])} {when}."
-    text += (" No usual yet. It needs two earlier weeks." if x["usual"] is None
-             else f" Usual: {rupees(x['usual'])}.")
+def extra(x: dict, when: str = "this week") -> str:
+    """Where the amount comes from."""
+    text = f"{rupees(x['week'])} {when}, in {x['orders']} {'order' if x['orders'] == 1 else 'orders'}."
+    text += f" Usual: {rupees(x['usual'])}."
     if x["fees"]:
         text += f" Delivery fees you told me: {rupees(x['fees'])}."
-    return line(signals.DROP, x["group"], text, x["amount"])
+    return line(signals.UP, x["group"], text, x["amount"])
 
 
-def leaks(rows: list[dict], when: str = "this week") -> str:
-    return (title("Where money leaked") + '<div class="leak-rows">'
-            + ("".join(leak(x, when) for x in rows)
-               or line(signals.DROP, "Nothing stands out", "No kind of spending looks high enough to check."))
-            + "</div>")
+def extras(facts: dict, when: str = "this week") -> str:
+    rows = "".join(extra(x, when) for x in facts["leaks"]) or line(
+        "", "Nothing stands out", "No kind of spending is far above your usual." if not facts["new"]
+        else "No usual week yet, so there is nothing to compare.")
+    return (title("Where the extra is") + f'<div class="say-rows">{rows}</div>'
+            + (title("Often, but not extra") + habits(facts["often"]) if facts["often"] else ""))
+
+
+def spoken(lines: list[dict]) -> str:
+    return '<div class="spoken-lines">' + "".join(
+        f'<div><p lang="ta">{escape(x["ta"])}</p><small>{escape(x["en"])}</small></div>'
+        for x in lines) + "</div>"
 
 
 def total(rows: list[tuple[str, str]]) -> str:
@@ -100,10 +118,10 @@ def total(rows: list[tuple[str, str]]) -> str:
         f"<div><span>{escape(k)}</span><b>{escape(v)}</b></div>" for k, v in rows) + "</div>"
 
 
-def split(all_spent: float, can_leak: float) -> str:
+def split(all_spent: float, watched: float) -> str:
     """Why the coins show less than all the spending."""
-    return total([("Kinds that can leak", rupees(can_leak)),
-                  ("Everything else", rupees(all_spent - can_leak)),
+    return total([("Delivery, cabs, eating out, shopping, fun", rupees(watched)),
+                  ("Everything else", rupees(all_spent - watched)),
                   ("All spending", rupees(all_spent))])
 
 

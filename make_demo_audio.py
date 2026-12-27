@@ -1,4 +1,4 @@
-"""Save the demo review as an MP3, so the demo still speaks if Sarvam is slow.
+"""Save the demo review as MP3 files, so the demo still speaks if Sarvam is slow.
 
 Run it once with your key, listen to the file, then commit assets/audio.
 Run it again after you change the Tamil script, the voice or the demo data.
@@ -16,12 +16,12 @@ import config
 from core import db, demo, review, sarvam, speech
 
 
-def demo_script(today: date) -> str:
+def demo_parts(today: date) -> list[dict]:
     with tempfile.TemporaryDirectory() as folder:
         path = str(Path(folder) / "demo.db")
         demo.build(path, today)
         week = review.review_week(today)
-        return speech.review_script(review.facts(
+        return speech.review_parts(review.facts(
             db.load(path), week, demo.FAMILY, db.quiet_days(path), db.goal_moves(path),
             db.load_step(week - timedelta(weeks=1), path)))
 
@@ -31,9 +31,10 @@ if __name__ == "__main__":
     load_dotenv()
     if not os.environ.get("SARVAM_API_KEY"):
         raise SystemExit("The Sarvam key is missing. Put it in the .env file.")
-    script = demo_script(date.today())
-    name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{script}".encode()).hexdigest()
-    out = Path(__file__).parent / "assets" / "audio" / f"{name[:24]}.mp3"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(sarvam.speak(script))
-    print(script, "\n\nSaved", out)
+    for part in demo_parts(date.today()):          # one file for each line of the player
+        line = part["ta"]
+        name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{line}".encode()).hexdigest()
+        out = Path(__file__).parent / "assets" / "audio" / f"{name[:24]}.mp3"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(sarvam.speak(line))
+        print(line, "\nSaved", out)

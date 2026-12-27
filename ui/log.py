@@ -7,7 +7,7 @@ import streamlit as st
 import config
 from core import db, demo, ledger, review, sarvam
 from ui import ask, history, insight, parts, signals
-from ui.common import Book, entry_fields, go, place, plain, sarvam_call
+from ui.common import Book, entry_fields, go, just_spoken, place, plain, sarvam_call
 
 state = st.session_state
 PROMISE = f'<h2 class="promise">Say it once. <b>Your khazanchi {parts.COIN} keeps count.</b></h2>'
@@ -22,7 +22,9 @@ EXAMPLES_CSS = """<style>
 </style>"""
 # the server hears of a recording only when it ends, so the browser hides the examples at the start
 SPEAKING_CSS = """<style>
-.stApp:has([data-testid=stAudioInput] [aria-label="Stop recording"]) .st-key-prompts{display:none}
+/* they stay hidden for a few seconds after it, until the server has taken them away */
+.st-key-examples,.st-key-prompts [data-testid=stCaptionContainer]{transition:visibility 0s 5s}
+.stApp:has([data-testid=stAudioInput] [aria-label="Stop recording"]) :is(.st-key-examples,.st-key-prompts [data-testid=stCaptionContainer]){visibility:hidden;transition:none}
 </style>"""
 # second actions look like words, not like more boxes, but a finger still finds them
 QUIET_CSS = """<style>
@@ -233,30 +235,19 @@ def talk(book: Book) -> None:
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
-    audio = st.audio_input("Tell me what you spent, or ask before you buy.", sample_rate=16000,
+    audio = st.audio_input("Tap the coin and say what you spent", sample_rate=16000,
                            key=f"audio{form}")
-    with st.container(key="prompts"):       # always here, so nothing below it moves
+    spoken = just_spoken(audio, "talk")
+    prompts = st.container(key="prompts")   # always here, so nothing below it moves
+    with prompts:
         examples(book, audio)
     typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
                           key=f"typed{form}")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
                "accounts": [a["name"] for a in book.accounts], "members": book.members}
-    if st.button("Tell Khazanchi", type="primary", width="stretch"):
-        heard, source = typed.strip(), "text"
-        if audio:
-            data, source = audio.getvalue(), "voice"
-            key = hashlib.sha256(data).hexdigest()      # one recording is paid for once
-            if key not in state:
-                if text := sarvam_call(sarvam.transcribe, data, book=book):
-                    state[key] = text
-            heard = state.get(key, "")
-        if heard:
-            result = sarvam_call(sarvam.parse_expenses, heard, book.today, book=book, **context)
-            if result and result.intent != "log":
-                ask.start(book, result, heard, who)
-            start_check(book, result, heard, source, who)
-        elif not audio:
-            st.warning("Speak or type an expense first.")
+    if st.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
+        with prompts:                       # the wait shows under the coin, where the eye is
+            tell(book, audio if spoken or not typed.strip() else None, typed.strip(), context, who)
     history.button(book, who)
     insight.card(book)
     st.html(QUIET_CSS)
@@ -273,6 +264,27 @@ def talk(book: Book) -> None:
                                       type="tertiary"):
             state.live = True
             st.rerun()
+
+
+def tell(book: Book, audio, typed: str, context: dict, who: str) -> None:
+    """Read one recording or one typed line, then open the check screen."""
+    heard, source = typed, "text"
+    if audio:
+        data, source = audio.getvalue(), "voice"
+        key = hashlib.sha256(data).hexdigest()          # one recording is paid for once
+        if key not in state:
+            if text := sarvam_call(sarvam.transcribe, data, book=book):
+                state[key] = text
+        heard = state.get(key, "")
+    if heard:
+        result = sarvam_call(sarvam.parse_expenses, heard, book.today, book=book, **context)
+        if result and result.intent != "log":
+            ask.start(book, result, heard, who)
+        start_check(book, result, heard, source, who)
+    elif audio:
+        st.warning("I heard no words. Tap the coin and speak again, or type it.")
+    else:
+        st.warning("Speak or type an expense first.")
 
 
 def other_ways(book: Book, who: str, form: int) -> None:
