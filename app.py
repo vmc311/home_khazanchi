@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import deals, entries, goal, live, log, more, review, theme, welcome
+from ui import deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
 from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
@@ -67,10 +67,12 @@ with st.container():                        # always here, so nothing below it m
         if not goto:                    # a tap on another tab closes the live scenarios
             state.live = False
 state.last_page = page
+sure = [m for m in deals.waiting(book) if m.yearly]      # the same count as on the Deals page
+st.html(draw_deals.count_on_tab(0 if page == "Deals" else len(sure)))
 
 if is_demo:
     with st.container(key="line-demo", horizontal=True, vertical_alignment="center"):
-        st.caption("Demo family. Every name and amount is made up.")
+        st.caption("A made-up family")
         if st.button("Leave the demo", key="leave-demo"):
             state.view, state.live = OWN, False
             st.rerun()

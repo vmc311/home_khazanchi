@@ -6,6 +6,7 @@ from types import SimpleNamespace as NS
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import config
 from core import books, db, home, sarvam, store
 from tests.test_app import field, press, show, words
 
@@ -259,26 +260,44 @@ def test_names_are_only_text(new, monkeypatch):
 
 def test_first_screen_has_two_ways_in(fresh):
     text = words(fresh)
-    assert choices(fresh) and not landing(fresh) and "Sunday" in text and "deals" in text
+    assert choices(fresh) and not landing(fresh) and "keeps count" in text
     assert not fresh.text_input and "Demo family" not in text
-    primary = [b.label for b in fresh.button if b.proto.type == "primary"]
-    assert primary == ["Start our book"]
+    assert [(b.label, b.proto.type) for b in fresh.button] == [
+        ("Try it", "primary"), ("Start our book", "tertiary")]
     press(fresh, "Start our book")
     assert landing(fresh) and not choices(fresh)
     assert choices(visit_again(fresh))                  # not finished, so it is still a first visit
 
 
+def test_first_screen_shows_one_worked_example(monkeypatch, fresh):
+    def no_call(*a, **k):
+        raise AssertionError("The example must not call Sarvam")
+    monkeypatch.setattr(sarvam, "_chat", no_call)
+    text = words(ran(fresh))
+    for word in ("auto", "80", "Swiggy", "450"):
+        assert f"<mark>{word}</mark>" in text
+    for name, kind, amount in (("Auto", "Transport", "₹80"), ("Swiggy", "Restaurants", "₹450")):
+        assert f"<strong>{name}</strong><b>{amount}</b><small>{kind}</small>" in text
+        assert config.ICONS[kind] in text
+    assert text.index("For example") < text.index("<mark>") < text.index("It notices a leak")
+    assert db.load(path(fresh)).empty                   # it is not the visitor's own data
+
+
+def test_example_is_only_on_the_first_screen(fresh):
+    press(fresh, "Start our book")
+    assert "It notices a leak" not in words(fresh)
+    assert "Log an expense first" in [b.label for b in fresh.button]
+
+
 def test_look_at_the_demo_and_come_back(fresh):
-    press(fresh, "See a demo family")
+    press(fresh, "Try it")
     assert not choices(fresh) and fresh.session_state["page"] == "Log"
     press(fresh, "Leave the demo")
     assert choices(fresh)
 
 
-@pytest.mark.parametrize("talk", [False, True])
-def test_a_skip_is_remembered(fresh, talk):
-    if talk:
-        press(fresh, "Start our book")
+def test_a_skip_is_remembered(fresh):
+    press(fresh, "Start our book")
     press(fresh, "Log an expense first")
     assert "keeps count" in words(fresh) and "only key" in fresh.toast[0].value
     assert store.load_profile(path(fresh)) is None
@@ -293,6 +312,7 @@ def test_a_skip_is_remembered(fresh, talk):
 
 
 def test_a_skip_is_remembered_for_years(fresh):
+    press(fresh, "Start our book")
     press(fresh, "Log an expense first")
     db._run(path(fresh), "UPDATE nudges SET fired_on = '2020-01-01'")
     assert not choices(visit_again(fresh))

@@ -1,7 +1,7 @@
 """CSS glass for Streamlit. The values come from DESIGN.md."""
 import streamlit as st
 
-from ui import draw_deals, draw_review, draw_savings, parts
+from ui import draw_deals, draw_review, draw_savings, parts, signals
 
 LIGHT = ("--top:#F1F1F2;--deep:#E3E3E5;--notch:#E9E9EA;--pane:#FCFCFC;--glass:rgba(252,252,252,.55);"
          "--solid:#FFFFFF;--ink:#232325;--muted:#5C5C61;--faint:#7C7C82;--line:rgba(35,35,37,.12);"
@@ -20,7 +20,7 @@ CSS = """
 .stMainBlockContainer{max-inline-size:38rem;padding:1.5rem 20px calc(136px + env(safe-area-inset-bottom))}
 h1{font-size:1.75rem!important;font-weight:750!important;letter-spacing:-.02em;padding:0!important}
 h2,h3,h4{font-size:1.5rem!important;font-weight:650!important;letter-spacing:-.01em;padding:0!important}
-.stCaptionContainer,.stCaptionContainer p,small{font-size:.9375rem!important;color:var(--muted)!important;opacity:1!important}
+[data-testid=stCaptionContainer],[data-testid=stCaptionContainer] p,small{font-size:.9375rem!important;color:var(--muted)!important;opacity:1!important}
 
 [data-testid=stDialog] h2{padding:20px 0 8px!important}
 [data-testid=stDialog] [role=dialog]>h2,[data-testid=stDialog] header{padding-inline:24px!important}
@@ -64,12 +64,14 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
   backdrop-filter:blur(24px) saturate(1.5);
   box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--line),0 8px 32px rgba(4,38,45,.2)}
 .st-key-page [data-testid=stButtonGroup]>div>div{display:contents}
-.st-key-page button{flex:1 1 0;min-inline-size:0;min-block-size:56px;padding:4px 0!important;border:0!important;
+.st-key-page button{flex:1 1 0;min-inline-size:0;min-block-size:56px!important;padding:4px 0!important;border:0!important;
   border-radius:9999px!important;background:none;color:var(--ink)}
 .st-key-page button[aria-checked=true],.st-key-page button[kind$=Active]{background:var(--button);color:var(--on-button)}
 .st-key-page button>div,.st-key-page button span[data-has-shortcut]{display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:0;inline-size:100%}
-.st-key-page button [data-testid=stIconMaterial]{font-size:1.5rem;line-height:1;block-size:1.5rem;flex:none;margin:0;overflow:visible}
+/* Streamlit gives each icon a 16px box, so a larger icon is cut or off centre: size the box too */
+.st-key-page button span:has(>[data-testid=stIconMaterial]),.st-key-page button [data-testid=stIconMaterial]{
+  font-size:1.5rem;line-height:1;inline-size:1.5rem;block-size:1.5rem;flex:none;margin:0;overflow:visible}
 .st-key-page button p{font-size:.875rem;font-weight:550;line-height:1.2;margin:2px 0 0;color:var(--ink);overflow:visible;text-overflow:clip}
 .st-key-page button[aria-checked=true] p,.st-key-page button[kind$=Active] p,.st-key-page button[aria-checked=true] *{font-weight:700;color:var(--on-button)}
 
@@ -77,9 +79,12 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
   .st-key-page button p{letter-spacing:-.03em}}
 /* the family's own page: one round button at the top */
 .st-key-line-top [data-testid=stColumn]:last-child{flex:0 0 48px!important;min-inline-size:48px!important}
+.st-key-line-top .stHeading [data-testid=stMarkdownContainer]{margin:0}  /* else the name sits below the middle */
 .st-key-profile button{inline-size:48px;min-inline-size:48px;block-size:48px;padding:0!important;border-radius:50%!important}
 .st-key-profile button p{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
-.st-key-profile button [data-testid=stIconMaterial]{font-size:1.75rem;margin:0}
+.st-key-profile button span{gap:0}
+.st-key-profile button span:has(>[data-testid=stIconMaterial]),.st-key-profile button [data-testid=stIconMaterial]{
+  font-size:1.75rem;line-height:1;inline-size:1.75rem;block-size:1.75rem;flex:none;margin:0}
 .st-key-line-demo{flex-wrap:nowrap!important;justify-content:space-between}
 .st-key-line-demo .stElementContainer:first-child{flex:1 1 0;min-inline-size:0}
 .st-key-line-demo button{white-space:nowrap}
@@ -153,4 +158,4 @@ def scroll_up(page: str) -> None:
 def apply() -> None:
     dark = st.context.theme.type == "dark"
     st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{CSS}{parts.CSS}"
-            f"{draw_review.CSS}{draw_savings.CSS}{draw_deals.CSS}</style>")
+            f"{draw_review.CSS}{draw_savings.CSS}{draw_deals.CSS}{signals.CSS}</style>")

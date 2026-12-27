@@ -34,6 +34,8 @@ The tests use stand-ins for Sarvam. They prove the code, not the quality of the 
 **Talk**
 
 - Several expenses from one mixed sentence, a typed line or a bill photo
+- A whole day from a screenshot of a UPI app's payment history. The app leaves out received and
+  failed payments and those already in the book. One voice note explains the unclear ones.
 - A check screen before each save, then the entries page
 - "No spend today", "5 of 7 days" and "Welcome back", with no punishment for a missed day
 
@@ -102,7 +104,7 @@ The app updates your book file by itself and keeps your rows. Copy `expenses.db`
 
 ## See it live
 
-Open the app, choose **See a demo family**, then **See live scenarios** at the end of the Talk page. Each scenario
+Open the app, choose **Try it**, then **See live scenarios** at the end of the Talk page. Each scenario
 calls Sarvam at that moment. It shows what Sarvam heard and understood, the check, the time and
 the cost. The demo family is made up.
 
@@ -131,6 +133,8 @@ so download the CSV often.
 
 Known faults:
 
+- The UPI reader is tested only with a made-up screenshot, not yet with a real one from each app.
+- Two equal payments on one day can look "Already in your book". The family can tick them again.
 - The app does not show a deal price that is older than 30 days. See "Check the deals again".
 - Three deal prices (JioHotstar, Jio, Swiggy One) come from pages that are not official.
 - A deal finds a plan by the shop name and the exact price, so a plan with another price is missed.
@@ -168,6 +172,8 @@ Each evals run compares its cases with the last run, and keeps the results in
 | `app.py`, `ui/`, `onboarding.py` | Screens |
 | `ui/theme.py`, `ui/parts.py`, `DESIGN.md` | The look and its rules |
 | `ui/live.py` | Live scenarios |
+| `ui/signals.py`, `ui/insight.py` | One look for each kind of insight, and the one on the Talk page |
+| `core/history.py`, `ui/history.py` | Payments from a UPI screenshot |
 | `config.py` | Names, shops, groups, voice and speech mode |
 | `core/advisor.py` | Ask before you buy: facts, fixed replies and the wording check |
 | `core/home.py`, `ui/welcome.py` | The first talk with a new family |

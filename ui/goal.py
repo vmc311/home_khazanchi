@@ -46,56 +46,45 @@ def open_part(label: str, part: str) -> None:
 # ---- the overview ----
 
 def overview(book: Book) -> None:
+    """Three answers: how far the goal is, what stays after loans, and which date comes next."""
     holdings = db.holdings(book.path)
     pic = savings.picture_of(book, holdings)
+    st.subheader("How are we doing?")
     with st.container(key="pane-save-goal"):
         goal_card(book)
     with st.container(key="pane-save-wealth"):
-        st.subheader("What we own and owe")
         if pic.parts or pic.owe[1]:
             label, pair = savings.headline(pic)
-            st.html(f'<small>{label}</small><div class="mid">{draw_savings.between(*pair)}</div>'
-                    + draw_savings.own_and_owe(pic))
-            open_part("Open savings and loans", "Savings")
+            st.html(f'<small>{label}</small><div class="mid">{draw_savings.between(*pair)}</div>')
+            open_part("Savings and loans", "Savings")
         else:
-            st.write("Add one thing, such as a fixed deposit or a loan. A range is enough.")
+            st.write("Add a deposit or a loan. A range is enough.")
             open_part("Add what we own or owe", "Savings")
     with st.container(key="pane-save-dates"):
-        dates_card(book, holdings, pic)
+        passed, coming = sums.dates(holdings, book.today)
+        if coming or passed:
+            st.html(draw_savings.next_date((coming or passed[::-1])[0]))
+        else:
+            st.html("<small>No date to watch yet.</small>")
+        open_part("All dates", "Dates")
 
 
 def goal_card(book: Book) -> None:
     goal = (book.profile or {}).get("goal")
     if not goal:
-        st.subheader("Our goal")
-        st.write("Choose one goal, such as a school fund. Then you see here how far you are.")
-        if st.button("Choose a goal", width="stretch"):
+        st.write("Choose one goal, such as a school fund.")
+        if st.button("Choose a goal", type="primary", width="stretch"):
             go("More")
         return
     total = plan.goal_total(goal, book.moves)
-    st.subheader(plain(goal["name"]))
     note = (f"{rupees(plan.goal_per_month(goal))} needed each month"
             if plan.goal_left(goal, book.moves) else "The full amount is set aside.")
-    st.html(f'<div class="mid">{rupees(total)} of {rupees(goal["target"])}</div>'
+    st.html(f'<small>{parts.escape(goal["name"])}</small>'
+            f'<div class="mid">{rupees(total)} of {rupees(goal["target"])}</div>'
             f"{parts.ticks(total / goal['target'])}<small>{note}</small>")
-    with st.expander("Record what you set aside"):
+    with st.expander("Set aside more"):
         record(book)
-    open_part("Open goal", "Goal")
-
-
-def dates_card(book: Book, holdings: list[dict], pic: sums.Picture) -> None:
-    passed, coming = sums.dates(holdings, book.today)
-    months = sums.months_covered(pic, sums.needs_each_month(book.expenses, book.today))
-    st.subheader("Dates to watch")
-    if coming or passed:
-        st.html(draw_savings.next_date((coming or passed[::-1])[0]))
-    else:
-        st.write("No date to watch yet. Give a deposit, a loan or insurance a date, "
-                 "and the next one shows here.")
-    if months is not None:
-        st.html(("" if coming or passed else draw_savings.months(months))
-                + f"<small>{draw_savings.months_text(months)}</small>")
-    open_part("Open dates", "Dates")
+        open_part("Open goal", "Goal")
 
 
 # ---- the goal ----

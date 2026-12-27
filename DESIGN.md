@@ -329,10 +329,16 @@ Things move only when something changes. Nothing loops while the person reads.
 - **Entry row.** Icon, shop and amount on the first line. Category, account and person on the second line. A tap opens the edit form.
 - **Saved.** The category icon with a green check, the amount, then Undo and Log another.
 - **Answer before a purchase.** Item, price, up to three facts, then the choices. All choices look equal. A dark "Buy it" button would push the family.
-- **Leak row.** Drop, name, amount and reason. Three rows at most.
+- **Leak row.** Drop with its place in the voice, name, amount and reason. Three rows at most, in one card. A tap opens the sum.
 - **Tab bar.** Glass capsule with five tabs: Talk, Entries, Review, Savings, Deals.
-- **Insight card.** A number, one fact, and two bars on one scale: this week and usual. The cards follow the order of the voice.
-- **Deal card on the Talk page.** The family's own number, and one button. It appears only when a deal really matches.
+- **Insight signal.** One object for each kind, the same on every page: a blue drop for a leak, a green tag for a deal, a gold coin for a win, a calendar page for a bill. The word is always next to the object. `@ui/signals.py` draws them.
+- **Review hero.** The leaks total first, then one drop for each cause, sized by its amount.
+- **Range band.** A grey band for the weekly range and a pin for this week. The title says above, inside or below.
+- **Deals total.** One large green price tag, the only colored card. The Deals tab shows the same count.
+- **Deal badge.** A short name on a color, drawn by us. Never a company's own logo.
+- **Deal card.** Old price struck out, new price next to it, and the difference on a green tag. A deal that does not pay has a dashed edge and a grey tag.
+- **Insight on the Talk page.** One signal and one button: leaks first, else a deal, else a bill that comes soon.
+- **First screen.** One example, from the spoken words to the entries to a leak. One dark button.
 - **Buttons.** One dark button in a section. Other buttons are white paper.
 - **Inputs.** The label sits above the field and stays visible.
 - **Focus ring.** 3px in ink, with a 2px gap, on `:focus-visible`.

@@ -109,7 +109,8 @@ def test_months_are_cells_with_a_part_filled():
 def test_new_family_sees_what_comes_next(app):  # noqa: F811
     show(app, "Goal")
     text = words(app)
-    assert "Choose one goal" in text and "A range is enough" in text and "No date to watch yet" in text
+    assert "How are we doing?" in text and "Choose one goal" in text
+    assert "A range is enough" in text and "No date to watch yet" in text
     assert "I set aside (₹)" not in [n.label for n in app.number_input]
     assert "₹0" not in text and "Back to overview" not in labels(app)
     press(app, "Add what we own or owe")
@@ -121,7 +122,7 @@ def test_overview_with_only_a_goal(app):  # noqa: F811
     show(app, "Goal")
     text = words(app)
     assert "₹12,000 of ₹60,000" in text and "₹2,000 needed each month" in text
-    assert r"\*Trip\* \<b\>" in text and "A range is enough" in text
+    assert "*Trip* &lt;b&gt;" in text and "<b>" not in text.replace("<b>₹", "") and "A range is enough" in text
     field(app.number_input, "I set aside (₹)").set_value(3000)
     press(app, "Record it")
     assert "₹15,000 of ₹60,000" in words(app) and "Open goal" in labels(app)
@@ -136,37 +137,39 @@ def test_a_reached_goal_asks_for_nothing(app):  # noqa: F811
 def test_overview_with_only_a_loan(app):  # noqa: F811
     hold(app, thing("Gold loan", 50000))
     text = words(show(app, "Goal"))
-    assert "We owe" in text and "₹50,000" in text and "Nothing added yet" in text
+    assert "We owe" in text and "₹50,000" in text
     assert "−" not in text and "What stays" not in text
+    assert "Nothing added yet" in words(press(app, "Savings and loans"))
 
 
 def test_ranges_and_a_negative_remainder(app):  # noqa: F811
     hold(app, thing("Gold", 100000, 300000), thing("Home loan", 900000))
     text = words(show(app, "Goal"))
     assert "What stays after all loans" in text and "−₹8 lakh to −₹6 lakh" in text
-    assert "Striped" in text
-    text = words(press(app, "Open savings and loans"))
+    text = words(press(app, "Savings and loans"))
     assert "−₹8 lakh to −₹6 lakh" in text and "₹1 lakh to ₹3 lakh" in text and "Striped" in text
 
 
 def test_a_passed_date_is_not_hidden(app):  # noqa: F811
     hold(app, thing("Fixed deposit", 5000, name="Old FD", ends_on=on(-9, date.today())))
     assert "Old FD had its date" in words(show(app, "Goal"))
-    assert "Old FD" in words(press(app, "Open dates"))
+    assert "Old FD" in words(press(app, "All dates"))
 
 
 def test_demo_overview_and_pages(app):  # noqa: F811
     show(demo(app), "Goal")
     text = words(app)
     assert "School fund" in text and "₹14,000 of ₹60,000" in text
-    assert "Post office FD matures in" in text and "months of your usual needs" in text
-    press(app, "Open dates")
+    assert "Post office FD matures in" in text and "What stays after all loans" in text
+    # one net figure: the two sides and the months come after a tap
+    assert "We own" not in text and "usual needs" not in text and text.count("₹14,000") == 1
+    press(app, "All dates")
     text = words(app)
     assert "Family cover" in text and "must be renewed" in text and "Usual needs in a month" in text
     press(app, "Back to overview")
-    press(app, "Open savings and loans")
+    press(app, "Savings and loans")
     text = words(app)
-    assert "Family jewels" in text and "does not say where to invest" in text
+    assert "We own" in text and "Striped" in text and "Family jewels" in text and "does not say where to invest" in text
     assert {"Hear it in Tamil", "Tell Khazanchi", "Fill in by hand"} <= set(labels(app))
     order = labels(app)
     assert order.index("Hear it in Tamil") < order.index("Tell Khazanchi")
@@ -190,7 +193,7 @@ def test_open_stay_and_go_back(app, part, there):  # noqa: F811
 
 def test_the_tab_opens_the_overview_again(app):  # noqa: F811
     show(demo(app), "Goal")
-    press(app, "Open savings and loans")
+    press(app, "Savings and loans")
     app.session_state["page"] = "Deals"                 # a tap on the bar
     app.run()
     app.session_state["page"] = "Goal"
@@ -201,7 +204,7 @@ def test_the_tab_opens_the_overview_again(app):  # noqa: F811
 def test_the_edit_keeps_the_page_open(app):  # noqa: F811
     hold(app, thing("Gold", 100000, name="*Chain*"))
     show(app, "Goal")
-    press(app, "Open savings and loans")
+    press(app, "Savings and loans")
     next(b for b in app.button if (b.key or "").startswith("holding-")).click().run()
     field(app.number_input, "Value now (₹)").set_value(250000.0)
     press(app, "Save")

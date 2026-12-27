@@ -15,7 +15,7 @@ def app():
     at = AppTest.from_file("../app.py", default_timeout=30)
     at.query_params["book"] = books.new_token()
     at.run()
-    return press(at, "Log an expense first")        # past the landing page
+    return press(press(at, "Start our book"), "Log an expense first")  # past the landing page
 
 
 def book_path(at):
@@ -82,6 +82,58 @@ def test_missing_amount_stops_the_save(app, monkeypatch):
     assert "Fill in: amount" in words(app)
     press(app, "Cancel")
     assert "keeps count" in words(app)
+
+
+def test_the_check_shows_what_was_understood(app, monkeypatch):
+    say(app, monkeypatch, [{}, {"amount": 80.0, "category": "Transport", "merchant": "Auto"}])
+    text = words(app)
+    assert "<mark>Swiggy</mark>" in text and "<mark>450</mark>" in text
+    assert "<strong>Swiggy</strong><b>₹450</b><small>Restaurants · Today</small>" in text
+    labels = [b.label for b in app.button]
+    assert labels.index("Save 2 entries") < labels.index("Remove this entry")
+    assert not any(e.proto.expanded for e in app.expander)     # the boxes are optional
+    assert "Save with my changes" not in labels
+
+
+def test_the_summary_shows_the_edited_values_and_they_are_saved(app, monkeypatch):
+    say(app, monkeypatch, [{}])
+    field(app.number_input, "Amount (₹)").set_value(500.0).run()
+    field(app.text_input, "Shop").set_value("Zomato").run()
+    text = words(app)
+    assert "<strong>Zomato</strong><b>₹500</b>" in text and "<mark>Swiggy</mark>" in text
+    press(app, "Save with my changes")
+    saved = db.load(book_path(app))
+    assert (saved.amount.tolist(), saved.merchant.tolist()) == ([500], ["Zomato"])
+
+
+def test_a_cleared_amount_is_marked_and_blocked(app, monkeypatch):
+    say(app, monkeypatch, [{}])
+    field(app.number_input, "Amount (₹)").set_value(0.0).run()
+    assert "<b>?</b>" in words(app) and "Fill in: amount" in words(app)
+    press(app, "Save")
+    assert app.error[0].value == "Fill in: amount." and db.load(book_path(app)).empty
+
+
+def test_by_hand_has_no_summary_and_saves_below_the_fields(app):
+    press(app, "Fill in by hand")
+    assert 'class="got"' not in words(app) and "Change something" not in words(app)
+    field(app.number_input, "Amount (₹)").set_value(60.0).run()
+    labels = [b.label for b in app.button]
+    assert labels.index("Add another entry") < labels.index("Save")
+    press(app, "Save")
+    assert db.load(book_path(app)).amount.tolist() == [60]
+
+
+def test_a_bill_photo_shows_what_was_read(app):
+    app.session_state["drafts"] = [{**ROW, "member": "Me", "spent_on": date.today().isoformat(),
+                                    "merchant": "Fresh Mart", "account_id": None}]
+    app.session_state["heard"], app.session_state["batch"] = "", 1
+    app.session_state["status"], app.session_state["source"] = "ok", "bill"
+    app.run()
+    assert not app.exception, app.exception
+    assert "<strong>Fresh Mart</strong>" in words(app) and "I heard" not in words(app)
+    press(app, "Save")
+    assert db.load(book_path(app)).merchant.tolist() == ["Fresh Mart"]
 
 
 def test_remove_one_of_three_drafts(app, monkeypatch):

@@ -1,15 +1,14 @@
 """The Sunday review. It opens only when the book has enough entries."""
 import hashlib
-import itertools
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import streamlit as st
 
 import config
-from core import db, ledger, plan, review, sarvam, speech
+from core import db, ledger, review, sarvam, speech
 from core import facts as told
-from ui import deals, draw_review, parts
+from ui import draw_review, parts, question
 from ui.common import Book, go, plain, sarvam_call
 
 state = st.session_state
@@ -42,6 +41,7 @@ def screen(book: Book) -> None:
                          "You can also add earlier days from memory.")
         if st.button("Log an expense", type="primary", width="stretch"):
             go("Log")
+        question.card(book)             # a payment to a person can need a name after one day
         return
     today = book.today
     current, latest = review.monday_of(today), review.review_week(today)
@@ -49,6 +49,7 @@ def screen(book: Book) -> None:
              if review.days_logged(book.expenses, book.quiet, w)]
     if not weeks:
         st.info("No entries in the last two weeks. Log today, and the review starts again.")
+        question.card(book)
         return
     sunday = today.weekday() == 6
     week = weeks[0]
@@ -58,6 +59,8 @@ def screen(book: Book) -> None:
             format_func=lambda w: "This week so far" if w == current and not sunday
             else "Sunday review") or weeks[0]
     running = week == current and not sunday
+    named = "this week" if week == current else "last week"
+    when = "this week so far" if running else named
 
     previous = db.load_step(week - timedelta(days=7), book.path)
     known = db.facts(book.path)
@@ -68,90 +71,67 @@ def screen(book: Book) -> None:
     if chosen:
         facts["step"] = next((s for s in choices if s["group"] == chosen["group"]), facts["step"])
 
-    st.subheader(f"{week:%d %b} to {week + timedelta(days=6):%d %b}")
+    st.subheader(f"What leaked {when}?")
     if running:
-        st.caption("This week is not finished. The full review comes on Sunday.")
+        st.caption("This week is not finished.")
     elif facts["partial"]:
         st.caption(f"This review is partial. You logged {facts['days']} of 7 days.")
     script = speech.review_script(facts)
-    with st.container(key="pane-hear"):
-        st.html(f'<div class="pair"><span>Spent in total this week{" so far" if running else ""}</span>'
-                f"<b>{ledger.rupees(facts['total'])}</b></div>")
+    with st.container(key="pane-hero"):
+        st.html(draw_review.hero(facts["leaks"], f"{week:%d %b} to {week + timedelta(days=6):%d %b}"))
         if not running:
             voice_button("Listen in Tamil", script, "hear_review", book)
-            st.caption("The numbered cards follow the voice.")
+    st.html(draw_review.win(facts["win"]))
+    if choices and not running:
+        next_step(book, week, facts, choices, chosen)
+    question.card(book)
+    with st.expander("See the details"):
+        details(book, week, facts, script, named, running)
 
-    # the cards have the order of speech.review_script. A running week has no voice.
-    place = itertools.count(1)
 
-    def number() -> int | None:
-        return None if running else next(place)
+def next_step(book: Book, week: date, facts: dict, choices: list[dict], chosen: dict | None) -> None:
+    """The one thing to do. The voice says the same step in more words."""
+    with st.container(key="pane-step"):
+        st.html(draw_review.title("Next week, one time less"))
+        pick = st.radio("Choose together", choices, label_visibility="collapsed",
+                        format_func=lambda s: f"{s['group']}, about {ledger.rupees(s['value'])}",
+                        index=choices.index(facts["step"]))
+        if st.button("Keep this step", type="primary", width="stretch"):
+            facts["step"] = pick
+            db.save_review(week, facts, speech.review_script(facts), book.path)
+            st.rerun()
+        if chosen:
+            st.caption(f"Saved: {chosen['group']}. The next review checks it.")
 
-    goal = (book.profile or {}).get("goal")
-    with st.container(key="pane-win"):
-        st.html(draw_review.win(facts["win"], number(), goal and goal.get("target") and (
-            plan.goal_total(goal, book.moves), goal["target"])))
+
+def details(book: Book, week: date, facts: dict, script: str, named: str, running: bool) -> None:
+    """In the order of speech.review_script, then what the voice does not say."""
     if (last := facts["last_step"]) and not running:
-        with st.container(key="pane-last"):
-            # the voice says nothing about a step that it cannot check
-            st.html(draw_review.last_step(last, None if last["status"] == "unknown" else number()))
-
-    st.subheader("Where money leaked")
-    if not facts["leaks"]:
-        with st.container(key="pane-leaks"):
-            st.html(draw_review.head("No large leak this week.", number()))
-    largest = max((max(x["week"], x["usual"] or 0) for x in facts["leaks"]), default=0)
-    for i, x in enumerate(facts["leaks"]):
-        with st.container(key=f"pane-leak-{i}"):
-            st.html(draw_review.leak(x, largest, number()))
+        st.html(draw_review.last_step(last))
+    st.html(draw_review.leaks(facts["leaks"], named))
     if facts["once"]:
         st.caption(f"{plain(ledger.rupees(facts['once']))} is not in this list. "
                    "You told me that it was one time.")
     if keep := [x["group"].lower() for x in facts["leaks"] if x["group"] in facts["kept"]]:
         st.caption(f"You want to keep {' and '.join(keep)}, so I offer no step for it.")
-
-    if choices and not running:
-        with st.container(key="pane-step"):
-            st.html(draw_review.head("One step for next week", number()))
-            pick = st.radio("Choose together", choices, format_func=speech.step_text,
-                            index=choices.index(facts["step"]))
-            st.html(draw_review.step(next(x["orders"] for x in facts["leaks"]
-                                          if x["group"] == pick["group"])))
-            if st.button("Keep this step", type="primary", width="stretch"):
-                facts["step"] = pick
-                db.save_review(week, facts, speech.review_script(facts), book.path)
-                st.rerun()
-            if chosen:
-                st.caption(f"Saved: {chosen['group']}. The next review checks it.")
-
-    if found := deals.waiting(book):
-        with st.container(key="pane-deals-link"):
-            st.html(f'<div class="mid">{len(found)} checked {"deal" if len(found) == 1 else "deals"}'
-                    " for what you already pay</div>"
-                    "<small>The app gets no commission.</small>")
-            if st.button("See the deals", width="stretch"):
-                go("Deals")
-
-    weeks_seen = review.last_weeks(review.tag(book.expenses), week)
-    if len(weeks_seen) > 1:
-        st.subheader("Week by week")
-        with st.container(key="pane-coins"):
-            st.html(parts.coins([(f"{w:%d %b}", v) for w, v in weeks_seen]))
-            st.caption("Delivery, cabs, eating out, shopping and fun. Gold is this review.")
-
     if facts["range"]:
         low, high = facts["range"]["low"], facts["range"]["high"]
-        st.subheader("Weekly range")
-        about = round(facts["group_total"], -2)
-        st.html(parts.ticks(about / max(high, about)) + parts.ends(
-            f"This week: about {ledger.rupees(about)}",
-            f"Range: {ledger.rupees(low)} to {ledger.rupees(high)}"))
-        st.caption("Money you do not spend can go to your goal.")
-    with st.expander("How does the app work this out?"):
-        st.write("- **Usual** is the middle value of your last four weeks.\n"
-                 "- A **leak** is ₹100 and 20% more than usual, or three or more orders in a week.\n"
-                 "- Rent, health, baby and school costs are never leaks.\n"
-                 "- Income and transfers are not expenses.\n"
-                 "- A leak is money to look at. It is not a saving yet.\n"
-                 "- Python does all the sums. Sarvam only hears, reads and speaks.")
-        st.text(script)
+        st.html(draw_review.week_range(facts["group_total"], low, high,
+                                       "this week so far" if running else named))
+        st.caption(f"The top is your usual week. The bottom is {(book.profile or {}).get('cut', 15)}% less.")
+    weeks_seen = review.last_weeks(review.tag(book.expenses), week)
+    several = len(weeks_seen) > 1
+    st.html(draw_review.title("Week by week" if several else "What you spent"))
+    if several:
+        st.html(parts.coins([(f"{w:%d %b}", v) for w, v in weeks_seen]))
+        st.caption("Only the kinds that can leak: delivery, cabs, eating out, shopping and fun.")
+    st.html(draw_review.split(facts["total"], facts["group_total"]))
+    st.html(draw_review.title("How the app works this out"))
+    st.write("- **Usual** is the middle value of your last four weeks.\n"
+             "- A **leak** is ₹100 and 20% more than usual, or three or more orders in a week "
+             "without the largest one. The app takes the larger sum.\n"
+             "- Rent, health, baby and school costs are never leaks.\n"
+             "- A leak is money to look at. It is not a saving yet.\n"
+             "- Python does all the sums. Sarvam only hears, reads and speaks.")
+    st.html(draw_review.title("What the voice says"))
+    st.text(script)

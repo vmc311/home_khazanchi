@@ -41,7 +41,7 @@ def test_the_monthly_entry_is_saved_before_the_question_closes(app, monkeypatch)
     path, order, today = book_path(app), [], app_today(app)
     db.add([pay(today - timedelta(days=d), 1500, "Gym", "Education") for d in (31, 1)],
            "text", "Me", path)
-    app.run()
+    show(app, "Review")
     for name in ("save_recurring", "close_question"):
         real = getattr(db, name)
         monkeypatch.setattr(db, name, lambda *a, _r=real, _n=name: (order.append(_n), _r(*a)))
@@ -63,7 +63,7 @@ def test_an_answer_to_an_old_question_brings_no_second_one(app):  # noqa: F811
     db.add([pay(today - timedelta(days=5), 2500, "Ravi"),
             pay(today - timedelta(days=4), 2500, "Kumar")], "text", "Me", path)
     db.add_question("person:ravi", today - timedelta(days=1), path)
-    app.run()
+    show(app, "Review")
     press(app, "Rent")
     assert [q["key"] for q in db.questions(path)] == ["person:ravi"]
     assert "Skip" not in [b.label for b in app.button]
@@ -105,7 +105,10 @@ def test_names_and_goals_are_text_and_not_markdown(app):  # noqa: F811
     who = next(g for g in app.get("button_group") if g.key.startswith("who"))
     assert who.options[0] == r"\*Asha\*"
     for page in ("Goal", "More"):
-        assert "![x](" not in words(show(app, page))
+        show(app, page)             # st.html escapes the name and never reads Markdown
+        drawn = [*app.markdown, *app.subheader, *app.caption, *app.title]
+        assert drawn and not any("![x](" in x.value for x in drawn)
+        assert "<img src=" not in words(app)
 
 
 # ---- the first talk ----

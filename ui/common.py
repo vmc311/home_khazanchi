@@ -92,14 +92,17 @@ def go(page: str) -> None:
 
 def forget() -> None:
     """Clear everything that belongs to one book."""
-    for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month", "found", "found_note", "opened"):
+    for key in ("ask", "drafts", "after_save", "undo", "nudge", "flash", "month", "found", "found_note", "opened",
+                "history"):
         st.session_state.pop(key, None)
 
 
 WAIT = {"transcribe": "Hearing your words...", "speak": "Getting the voice ready...",
         "word_answer": "Finding the right words...", "read_bill": "Reading the bill. This can take 30 seconds.",
         "parse_expenses": "Reading what you said...", "parse_home": "Reading what you said...",
-        "parse_savings": "Reading what you said...", "parse_reply": "Reading what you said..."}
+        "parse_savings": "Reading what you said...", "parse_reply": "Reading what you said...",
+        "photo_text": "Reading the screenshot. This takes about 10 seconds.",
+        "parse_history": "Finding your payments...", "parse_answers": "Reading what you said..."}
 
 
 def sarvam_call(work, *args, book: Book | None = None, meter: list | None = None, **kwargs):

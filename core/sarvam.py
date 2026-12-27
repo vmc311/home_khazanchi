@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import os
+import re
 import time
 import wave
 from contextvars import ContextVar
@@ -12,9 +13,8 @@ from datetime import date, timedelta
 from sarvamai import SarvamAI
 
 import config
-from config import CATEGORIES, INCOME
-
-
+from config import CATEGORIES, INCOME, SHOPS
+from core import review
 
 # Only these must be in each entry. With all fields required, Sarvam-105B often stops after one.
 NEEDED = ["kind", "amount", "category", "merchant", "spent_on"]
@@ -216,8 +216,55 @@ def parse_expenses(text: str, today: date, bill: bool = False, categories=None,
                          max_tokens, "read")
         result = clean(raw, today, categories, bill)
         if end != "length" and result.status != "failed":
+            if not bill:
+                name_shops(result.rows, text)
             return result
     return ParseResult(status="failed")
+
+
+# The model sometimes leaves out a shop that the family named. The leak rules need that name.
+FITS = {"Food delivery": {"Restaurants", "Groceries", "Other"},
+        "Quick commerce": {"Groceries", "Restaurants", "Baby", "Shopping", "Other"},
+        "Cabs": {"Transport", "Travel", "Other"}}
+# a Tamil name can carry an ending, as in ஸ்விக்கில, so only a Latin name must stop there
+_NAMES = "|".join(re.escape(n) + (r"(?!\w)" if n.isascii() else "") for n in sorted(
+    (n for names in SHOPS.values() for n in names), key=len, reverse=True))
+SHOP = re.compile(rf"(?<!\w)(?:{_NAMES})(?:\s+(?:{_NAMES}))*", re.IGNORECASE)
+CLAUSE = re.compile(r"(?<!\d),|,(?!\d)|[;\n]|\.(?!\d)|\b(?:and|then|also|aur|apram)\b|மற்றும்",
+                    re.IGNORECASE)
+NOT_PAID = re.compile(r"\b(?:not?|illa\w*|nahi|cancel\w*|instead)\b|இல்ல|ரத்து", re.IGNORECASE)
+
+
+def _amounts(text: str) -> list[float]:
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def name_shops(rows: list[dict], text: str) -> None:
+    """Give an entry its shop back, if one part of the sentence holds that shop and that amount.
+
+    A wrong shop is worse than no shop, so any doubt leaves the entry as it is."""
+    clauses = [c for c in CLAUSE.split(text) if c.strip()]
+    for row in rows:
+        if row["merchant"] or row["kind"] != "expense":
+            continue
+        near = [c for c in clauses if row["amount"] in _amounts(c)]
+        if not near and len(rows) == len(clauses) == 1 and not _amounts(text):
+            near = clauses                  # the amount was said in words
+        if (len(near) != 1 or len(_amounts(near[0])) > 1 or NOT_PAID.search(near[0])
+                or sum(r["amount"] == row["amount"] for r in rows) > 1):
+            continue
+        shops = SHOP.findall(near[0])
+        if len(shops) != 1 or len(brands(shops[0])) != 1:
+            continue
+        group = review.group_of("", shops[0])
+        if row["category"] in FITS.get(group, ()):
+            row["merchant"] = " ".join(shops[0].split()).title()
+
+
+def brands(name: str) -> set[str]:
+    """Swiggy Instamart is one shop. Swiggy Zomato is two."""
+    found = {n for names in SHOPS.values() for n in names if n in name.lower()}
+    return found - {"swiggy"} if "instamart" in found else found
 
 
 def clean(raw: str, today: date, categories=None, bill: bool = False) -> ParseResult:
@@ -332,8 +379,8 @@ def speak(text: str, codec: str = "mp3") -> bytes:
     return b"".join(base64.b64decode(a) for a in resp.audios)
 
 
-def read_bill(photo: bytes, mime: str, today: date, wait: int = 30) -> ParseResult:
-    """Photo of a bill to one row. Sarvam reads it as a background job."""
+def photo_text(photo: bytes, mime: str, wait: int = 30) -> str:
+    """The printed words of one photo, or nothing. Sarvam reads it as a background job."""
     started = time.monotonic()
     api = client().doc_ai
     name = "bill.png" if mime == "image/png" else "bill.jpg"
@@ -344,11 +391,16 @@ def read_bill(photo: bytes, mime: str, today: date, wait: int = 30) -> ParseResu
         if status in ("completed", "partially_completed"):
             break
         if status in ("failed", "rejected") or time.monotonic() > end:
-            return ParseResult(status="failed")
+            return ""
         time.sleep(2)
     result = api.get_results(job.job_id)
     _note("bill", started, config.PRICES["bill_page"], "Sarvam Vision, 1 page")
-    text = "\n".join(block.text or "" for doc in result.documents or []
+    return "\n".join(block.text or "" for doc in result.documents or []
                      for page in doc.pages or [] for block in page.blocks or [])
+
+
+def read_bill(photo: bytes, mime: str, today: date, wait: int = 30) -> ParseResult:
+    """Photo of a bill to one row."""
+    text = photo_text(photo, mime, wait)
     return parse_expenses(text[:12000], today, bill=True) if text.strip() else ParseResult(
         status="failed")

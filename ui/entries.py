@@ -1,11 +1,11 @@
 """The book: every entry by day, who spent what, accounts and budgets."""
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 
 import streamlit as st
 
 import config
-from core import db, ledger, speech
+from core import daily, db, ledger, review, speech
 from ui import parts
 from ui.common import Book, entry_fields, go, pair, place, plain
 from ui.log import blank
@@ -13,6 +13,24 @@ from ui.review import voice_button
 
 state = st.session_state
 FIRST = 15                     # about this many rows at first: a slow phone needs time for each one
+PAGE_CSS = """<style>
+.st-key-line-month [data-testid=stMarkdownContainer]{margin:0}
+.st-key-line-month h2{font-size:1.125rem!important}
+.st-key-line-month{margin-block-start:4px}
+.st-key-line-month [data-testid=stColumn]:last-child .stElementContainer{margin-inline-start:auto}
+.st-key-tools{justify-content:space-between;gap:0 12px!important;margin-block:-8px -12px}
+.st-key-tools>*{flex:none!important;inline-size:auto!important}
+.st-key-tools button{min-block-size:48px;padding-inline:4px;color:var(--ink)}
+.st-key-tools button p{font-size:.9375rem;font-weight:600;white-space:nowrap}
+</style>"""
+WEEK_CSS = """<style>
+.st-key-pane-ticket{padding:0!important;gap:8px!important;border:0!important;background:none!important;box-shadow:none!important}
+.st-key-week button{min-block-size:68px!important;padding:4px 0!important}
+.st-key-weekvoice{justify-content:space-between}
+.st-key-weekvoice>*{flex:none!important;inline-size:auto!important}
+.weekline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-inline:6px}
+.weekline small{text-align:end;flex:none}
+</style>"""
 
 
 def details(book: Book, r) -> tuple[str, str, str, str]:
@@ -125,17 +143,72 @@ def month_bar(book: Book) -> str:
     return month
 
 
+def ticket(book: Book) -> None:
+    """This week on one ticket. Tap a day to see it. In the evening it says today's line."""
+    st.html(WEEK_CSS)
+    monday = review.monday_of(book.today)
+    week = [monday + timedelta(days=i) for i in range(7)]
+    logged = review.logged(book.expenses, book.quiet)
+    with st.container(key="pane-ticket"):
+        day = st.segmented_control(
+            "Day", week, default=book.today, key="week", label_visibility="collapsed",
+            format_func=lambda d: parts.day_label(d, book.today, logged)) or book.today
+        evening = day == book.today and book.now >= daily.EVENING
+        if evening:
+            text, tamil = daily.line(book.expenses, book.quiet, book.today)
+        else:
+            text = day_line(book, day, day.isoformat() in logged)
+        days = review.days_logged(book.expenses, book.quiet, monday)
+        if not evening:
+            st.html(f'<div class="weekline"><span>{parts.escape(text)}</span>'
+                    f"<small>{days} of 7 days</small></div>")
+            return
+        st.html(f'<div class="weekline">{parts.escape(text)}</div>')
+        with st.container(key="weekvoice", horizontal=True, vertical_alignment="center"):
+            voice_button("Hear it in Tamil", tamil, "hear_evening", book)
+            st.html(f'<div class="weekline"><small>{days} of 7 days</small></div>')
+
+
+def day_line(book: Book, day: date, logged: bool) -> str:
+    name = "Today" if day == book.today else f"{day:%A}"
+    rows = book.expenses[book.expenses.spent_on == day.isoformat()]
+    if day > book.today:
+        return f"{name} is still to come."
+    if rows.empty:
+        return f"{name}: {'no spend' if logged else 'nothing logged'}."
+    return (f"{name}: {ledger.rupees(rows.amount.sum())} in {len(rows)} "
+            f"{'expense' if len(rows) == 1 else 'expenses'}.")
+
+
+def bills_ahead(book: Book) -> None:
+    if bills := ledger.upcoming(db.recurring(book.path), book.today):
+        st.html(f"<small>Coming up, {ledger.rupees(sum(b['amount'] for b in bills))} planned</small>"
+                + parts.calendar_cards(bills))
+
+
+def tools(book: Book) -> tuple[str, str, int | None, str]:
+    """One quiet line of second things, so the entries come first. Returns the search."""
+    with st.container(key="tools", horizontal=True):
+        if st.button("Add", icon=":material/add:", type="tertiary", key="add-entry"):
+            edit(book)
+        with st.popover("Find", icon=":material/search:", type="tertiary"):
+            words = st.text_input("Search", placeholder="Shop, note or account", key="find")
+            who = st.selectbox("Person", ["", *book.members], key="by_who",
+                               format_func=lambda m: m or "Everyone")
+            account = st.selectbox("Account", [None, *book.account_names], key="by_account",
+                                   format_func=lambda i: book.account_names.get(i, "All accounts"))
+            category = st.selectbox("Category", ["", *book.categories("expense"), *config.INCOME],
+                                    key="by_category", format_func=lambda c: c or "All categories")
+        with st.popover("Week and bills", icon=":material/event:", type="tertiary"):
+            ticket(book)
+            bills_ahead(book)
+    return words, who, account, category
+
+
 def days_view(book: Book, month: str) -> None:
-    words = st.text_input("Search", placeholder="Shop, note, category or account",
-                          key="find", label_visibility="collapsed")
-    who, account = "", None
-    with st.expander("Filters"):
-        who = st.selectbox("Person", ["", *book.members], format_func=lambda m: m or "Everyone",
-                           key="by_who")
-        account = st.selectbox("Account", [None, *book.account_names], key="by_account",
-                               format_func=lambda i: book.account_names.get(i, "All accounts"))
-        category = st.selectbox("Category", ["", *book.categories("expense"), *config.INCOME],
-                                format_func=lambda c: c or "All categories", key="by_category")
+    words, who, account, category = tools(book)
+    if words or who or account or category:
+        st.caption("Only the entries that match. Open Find to change this.")
     found = ledger.search(ledger.month_of(book.entries, month), words, who, account, category,
                           book.account_names)
     if found.empty:
@@ -165,6 +238,8 @@ def who_view(book: Book, month: str) -> None:
         st.info("No expenses in this month.")
         return
     total = table.Total.sum()
+    st.html(parts.ends("Received this month", ledger.rupees(ledger.totals(
+        ledger.month_of(book.entries, month))["income"])))
     with st.container(key="pane-who"):
         st.html("".join(pair(name, table[name].sum(),
                              f"{table[name].sum() / total:.0%} of the family's expenses",
@@ -248,6 +323,11 @@ def budgets_view(book: Book, month: str) -> None:
     budgets = (book.profile or {}).get("budgets", {})
     spent = ledger.month_of(book.expenses, month).groupby("category").amount.sum()
     if budgets:
+        limits, inside = sum(budgets.values()), float(spent.reindex(list(budgets)).fillna(0).sum())
+        left = limits - inside
+        st.html(parts.ticks(inside / limits) + parts.ends(
+            f"Spent {ledger.rupees(inside)} of your {ledger.rupees(limits)} budget",
+            f"{ledger.rupees(abs(left))} {'left' if left >= 0 else 'over'}"))
         with st.container(key="pane-budgets"):
             lines = ""
             for name, limit in sorted(budgets.items(), key=lambda x: -spent.get(x[0], 0) / x[1]):
@@ -269,27 +349,25 @@ def budgets_view(book: Book, month: str) -> None:
             st.rerun()
 
 
+def largest(spent) -> str:
+    """The short answer to the question at the top of the page."""
+    top = spent.groupby("category").amount.sum().astype(float).nlargest(2)
+    if top.empty:
+        return "Nothing spent in this month yet."
+    return "Largest: " + ", ".join(f"{name} {ledger.rupees(value)}" for name, value in top.items())
+
+
 def screen(book: Book) -> None:
     just_saved(book)
     if (gone := state.get("undo")) and st.button("Undo delete", icon=":material/undo:"):
         db.restore(gone, book.path)
         del state.undo
         st.rerun()
+    st.html(PAGE_CSS)
+    st.subheader("Where did our money go?")
     month = month_bar(book)
-    sums = ledger.totals(ledger.month_of(book.entries, month))
-    limit = sum((book.profile or {}).get("budgets", {}).values())
-    count = len(ledger.month_of(book.entries, month))
-    level = ""
-    if limit:
-        inside = ledger.month_of(book.expenses, month)
-        inside = float(inside[inside.category.isin(book.profile["budgets"])].amount.sum())
-        level = parts.ticks(inside / limit) + parts.ends(
-            f"{ledger.rupees(inside)} in your budgets", f"of {ledger.rupees(limit)}")
-    st.html(f'<small>Spent this month</small>{parts.amount(sums["expense"])}'
-            + level + parts.ends(f"{count} {'entry' if count == 1 else 'entries'}",
-                                   f"Received {ledger.rupees(sums['income'])}"))
-    if st.button("Add an entry by hand", icon=":material/add:", width="stretch"):
-        edit(book)
+    spent = ledger.month_of(book.expenses, month)
+    st.html(parts.amount(spent.amount.sum()) + f"<small>{parts.escape(largest(spent))}</small>")
     views = ["Days", "Who", "Accounts", "Budgets"]
     view = st.segmented_control("View", views, default="Days", key="view_entries",
                                 label_visibility="collapsed") or "Days"

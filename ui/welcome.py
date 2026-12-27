@@ -7,7 +7,7 @@ import streamlit as st
 
 import config
 from core import books, db, home, ledger, sarvam
-from ui import parts, theme
+from ui import parts, signals, theme
 from ui.common import DEMO, Book, go, plain, sarvam_call
 from ui.log import PROMISE
 
@@ -15,6 +15,25 @@ state = st.session_state
 MOMENT = "After dinner"             # the same start value as the form behind the icon
 KEEP_LINK = ("Keep the link of this page. It is the only key to your book. "
              "Anyone who has the link can open the book.")
+SENTENCE = "auto ku 80, Swiggy la 450"
+EXAMPLE = [("Auto", "Transport", 80), ("Swiggy", "Restaurants", 450)]
+# tight, so that both buttons show on a phone without a scroll; the steps land one after the other
+EXAMPLE_CSS = """<style>
+.promise{margin-block-start:8px!important}
+.st-key-pane-example{padding:14px 20px!important}
+.st-key-pane-example .stHtml>div+div{margin-block-start:10px}
+.st-key-pane-example .stHtml>div:last-child{border-block-start:1px solid var(--line);margin-block-start:4px;padding-block-start:10px}
+.st-key-pane-example .heard{line-height:1.6}
+.st-key-pane-example .got{margin-block-start:0}
+.st-key-pane-example .got>div{padding-block:6px}
+.st-key-pane-example .got strong{line-height:1.3}
+.st-key-pane-example .sig-top{gap:14px}
+.st-key-pane-example .sig-line{margin-block-start:4px}
+@media (prefers-reduced-motion:no-preference){
+  .st-key-pane-example .stHtml>div{animation:enter .24s cubic-bezier(.22,1,.36,1) backwards}
+  .st-key-pane-example .stHtml>div:nth-child(2){animation-delay:.2s}
+  .st-key-pane-example .stHtml>div:nth-child(3){animation-delay:.4s}}
+</style>"""
 
 
 def name_of(book: Book, what: str) -> str:
@@ -73,18 +92,28 @@ def next_part(talk: home.HomeTalk, skipped: set[str]) -> str:
     return ""
 
 
+def example() -> str:
+    """One made-up sentence, what the book writes, and what it notices. No Sarvam call."""
+    rows = [{"merchant": m, "category": c, "amount": a} for m, c, a in EXAMPLE]
+    wrote = [(config.ICONS[r["category"]], r["merchant"], r["category"], r["amount"]) for r in rows]
+    leak = signals.signal("leak", "", 1350, "on food delivery",
+                          "3 orders this week. A usual week is ₹900.", word="It notices a leak")
+    return (f"<div><small>For example, you say</small>{signals.heard(SENTENCE, rows)}</div>"
+            f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{leak}</div>")
+
+
 def start(book: Book) -> None:
+    """The first screen: the promise, one worked example, and one clear thing to tap."""
+    st.html(EXAMPLE_CSS)
     st.html(PROMISE)
-    st.html(parts.points(["Say an expense in Tamil or English.",
-                          "Hear a review of your week on Sunday.",
-                          "See checked deals for what you already pay."]))
-    if st.button("Start our book", type="primary", width="stretch"):
-        state[name_of(book, "started")] = True
-        st.rerun()
-    if st.button("See a demo family", width="stretch"):
+    with st.container(key="pane-example"):
+        st.html(example())
+    if st.button("Try it", type="primary", width="stretch"):
         state.view = DEMO
         st.rerun()
-    skip_button(book)
+    if st.button("Start our book", type="tertiary", width="stretch"):
+        state[name_of(book, "started")] = True
+        st.rerun()
 
 
 def first(book: Book) -> None:

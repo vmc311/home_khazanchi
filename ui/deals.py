@@ -8,10 +8,6 @@ from ui import draw_deals, parts
 from ui.common import Book, go
 
 state = st.session_state
-LABEL = {"saves": "Saves money", "depends": "It depends on you", "info": "Good to know",
-         "costs": "Not for you now"}
-
-
 def waiting(book: Book) -> list[deals.Match]:
     """The deals that can help. A deal that does not pay is no reason to call the family."""
     found = deals.find(book.expenses, db.deal_answers(book.path), book.today)
@@ -24,42 +20,68 @@ def bills_soon(book: Book) -> str:
     return f"Bills of {ledger.rupees(total)} come in the next 7 days." if total else ""
 
 
+def source(book: Book, d: deals.Deal) -> None:
+    age = (book.today - d.checked).days
+    when = "today" if age <= 0 else "yesterday" if age == 1 else f"{age} days ago"
+    kind = "official page" if d.official else "not an official page, so check the price"
+    st.caption(f"Checked {when}: [{d.source}]({d.source_url}), {kind}. The app gets no commission.")
+
+
+def steps(m: deals.Match, bills: str) -> None:
+    d = m.deal
+    st.html("<small>You do the last step. The app does not pay, join or cancel.</small>"
+            + parts.points([f"{i}. {x}" for i, x in enumerate(d.steps, 1)]
+                           + (list(d.fine_print) if m.verdict != "info" else [])
+                           + ([bills] if bills and d.rule == "yearly" else [])))
+    st.link_button(f"Open {d.open_url.split('/')[2].removeprefix('www.')}", d.open_url,
+                   width="stretch")
+
+
+def answers(book: Book, d: deals.Deal, opened: bool) -> None:
+    with st.container(horizontal=True, gap="small"):
+        if not opened and st.button("Prepare it", key=f"open-{d.key}", width="stretch"):
+            state.opened = d.key
+            st.rerun()
+        if opened and st.button("I did it", key=f"did-{d.key}", width="stretch"):
+            db.answer_deal(d.key, "taken", book.today, book.path)
+            state.pop("opened", None)
+            state.flash = ("I will watch for the old payment." if d.rule == "yearly"
+                           else "Noted.")
+            st.rerun()
+        if st.button("Not for us", key=f"no-{d.key}", width="stretch"):
+            db.answer_deal(d.key, "no", book.today, book.path)
+            state.pop("opened", None)
+            state.flash = "Hidden for 3 months."
+            st.rerun()
+
+
+def row(book: Book, m: deals.Match, bills: str) -> None:
+    """A yearly deal: one line, and all the rest behind one tap."""
+    with st.container(key=f"row-deal-{m.deal.key}"):
+        with st.expander(draw_deals.row(m), expanded=state.get("opened") == m.deal.key):
+            st.html("".join(draw_deals.line(x) for x in (
+                m.facts[-1], m.facts[0], "It is not a saving until you set it aside.")))
+            source(book, m.deal)
+            steps(m, bills)
+            answers(book, m.deal, True)
+
+
 def card(book: Book, m: deals.Match, bills: str) -> None:
+    """A deal that needs a closer look. In the closed part of the page it has no pane."""
     d = m.deal
     opened = m.verdict != "costs" and state.get("opened") == d.key
-    with st.container(key=f"pane-deal-{d.key}"):
-        st.html(draw_deals.head(m, fine_print=not opened))
+    with st.container(key=f"{'pane' if m.verdict == 'info' else 'quiet'}-deal-{d.key}"):
+        st.html(draw_deals.head(m))
         if d.key == "swiggy-one":
             st.number_input("Price that Swiggy shows you (₹)", 1, 5000, d.price, step=10,
                             key=f"price-{d.key}")
-        age = (book.today - d.checked).days
-        when = "today" if age <= 0 else "yesterday" if age == 1 else f"{age} days ago"
-        kind = "official page" if d.official else "not an official page, so check the price"
-        st.caption(f"Checked {when}: [{d.source}]({d.source_url}), {kind}.")
-        if m.verdict == "costs":
-            return
+        source(book, d)
         if opened:
-            st.html("<small>You do the last step. The app does not pay, join or cancel.</small>"
-                    + parts.points([f"{i}. {x}" for i, x in enumerate(d.steps, 1)]
-                                   + (list(d.fine_print) if m.verdict != "info" else [])
-                                   + ([bills] if bills and d.rule == "yearly" else [])))
-            st.link_button(f"Open {d.open_url.split('/')[2].removeprefix('www.')}", d.open_url,
-                           width="stretch")
-        with st.container(horizontal=True, gap="small"):
-            if not opened and st.button("Prepare it", key=f"open-{d.key}", width="stretch"):
-                state.opened = d.key
-                st.rerun()
-            if opened and st.button("I did it", key=f"did-{d.key}", width="stretch"):
-                db.answer_deal(d.key, "taken", book.today, book.path)
-                state.pop("opened", None)
-                state.flash = ("I will watch for the old payment." if d.rule == "yearly"
-                               else "Noted.")
-                st.rerun()
-            if st.button("Not for us", key=f"no-{d.key}", width="stretch"):
-                db.answer_deal(d.key, "no", book.today, book.path)
-                state.pop("opened", None)
-                state.flash = "Hidden for 3 months."
-                st.rerun()
+            steps(m, bills)
+        elif rest := draw_deals.more(m):
+            st.html(rest)
+        if m.verdict != "costs":
+            answers(book, d, opened)
 
 
 def teaser(book: Book) -> None:
@@ -84,26 +106,31 @@ def empty() -> None:
 
 
 def screen(book: Book) -> None:
-    answers = db.deal_answers(book.path)
-    for line in deals.paid_twice(book.expenses, answers, book.today):
+    said = db.deal_answers(book.path)
+    for line in deals.paid_twice(book.expenses, said, book.today):
         st.warning(line)
     prices = {"swiggy-one": state.get("price-swiggy-one")}
-    found = deals.find(book.expenses, answers, book.today, prices)
+    found = deals.find(book.expenses, said, book.today, prices)
     asked = state.get("opened")            # the deal that the family opened comes first
     found.sort(key=lambda m: m.deal.key != asked)
-    st.subheader("Deals for what you already pay")
+    st.subheader("What can we pay less for?")
     if any(m.yearly for m in found):
         with st.container(key="pane-deal-total"):
             st.html(draw_deals.total(found))
-    st.caption("The app compares each price with your own entries. It gets no commission.")
     bills = bills_soon(book)
-    group = None
+    maybe = [m for m in found if m.verdict in ("depends", "costs")]
     for m in found:
-        if m.verdict != group:
-            group = m.verdict
-            st.html(draw_deals.group(LABEL[group]))
-        card(book, m, bills)
-    done = {d.key: d for d in deals.DEALS if d.key in deals.hidden(answers, book.today)}
+        if m.yearly:
+            row(book, m, bills)
+        elif m not in maybe:
+            card(book, m, bills)
+    if maybe:
+        # with nothing else on the page, a closed line would hide the only answer
+        alone = len(maybe) == len(found) or asked in [m.deal.key for m in maybe]
+        with st.expander(f"May not pay for you ({len(maybe)})", expanded=alone):
+            for m in maybe:
+                card(book, m, bills)
+    done = {d.key: d for d in deals.DEALS if d.key in deals.hidden(said, book.today)}
     if not found and not done:
         empty()
     elif not found:
@@ -114,7 +141,7 @@ def screen(book: Book) -> None:
     if done:
         with st.expander("Your answers"):
             for key, d in done.items():
-                a = answers[key]
+                a = said[key]
                 until = db.date.fromisoformat(a["day"]) + timedelta(days=deals.QUIET_DAYS)
                 st.write(f"**{d.name}**: " + ("you did it." if a["answer"] == "taken" else
                                               f"hidden until {until:%d %b}."))

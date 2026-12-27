@@ -12,7 +12,7 @@ CSS = """
   background:none;border:0!important;border-radius:0!important;box-shadow:none;padding:0}
 .st-key-pane-save-goal [data-testid=stExpander] summary{min-block-size:48px;padding-inline:0;align-items:center;background:none!important;border:0!important}
 .st-key-pane-save-goal [data-testid=stExpanderDetails]{padding:4px 0 0}
-[class*="st-key-pane-save-"] h3{font-size:1.125rem!important}
+[class*="st-key-pane-save-"]{gap:8px!important;padding-block:16px!important}
 [class*="st-key-pane-save-"] .stButton button{border-color:var(--line)}
 .saverow{padding-block:8px}
 .saverow .pair{flex-wrap:wrap;row-gap:0}.saverow .pair span{overflow-wrap:anywhere;min-inline-size:0}
@@ -104,11 +104,6 @@ def months(value: float) -> str:
     count = min(max(math.ceil(value), 6), MOST_CELLS)
     cells = "".join(f'<i style="--f:{min(max(value - n, 0), 1):.0%}"></i>' for n in range(count))
     return f'<div class="cells" aria-hidden="true">{cells}</div>'
-
-
-def months_text(value: float) -> str:
-    return ("Your bank and cash money covers less than one month of your usual needs." if value < 1
-            else f"Your bank and cash money covers about {value:.1f} months of your usual needs.")
 
 
 def next_date(d: Dated) -> str:

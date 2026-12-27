@@ -1,12 +1,12 @@
 """Speak or type, then check. Saving opens the entries page."""
 import hashlib
-from datetime import timedelta
+from datetime import date
 
 import streamlit as st
 
 import config
-from core import daily, db, demo, ledger, review, sarvam
-from ui import ask, deals, parts, question
+from core import db, demo, ledger, review, sarvam
+from ui import ask, history, insight, parts, signals
 from ui.common import Book, entry_fields, go, place, plain, sarvam_call
 
 state = st.session_state
@@ -19,6 +19,18 @@ EXAMPLES_CSS = """<style>
 .st-key-examples button{white-space:nowrap;box-shadow:none;border-color:var(--line)}
 .st-key-examples button p{font-size:.9375rem;font-weight:500}
 @media (min-width:40em){.st-key-examples{flex-wrap:wrap!important}}
+</style>"""
+# the server hears of a recording only when it ends, so the browser hides the examples at the start
+SPEAKING_CSS = """<style>
+.stApp:has([data-testid=stAudioInput] [aria-label="Stop recording"]) .st-key-prompts{display:none}
+</style>"""
+# second actions look like words, not like more boxes, but a finger still finds them
+QUIET_CSS = """<style>
+.st-key-ways [data-testid=stExpander] details{background:none;border-color:var(--line)!important;box-shadow:none}
+.st-key-quiet{justify-content:space-between;gap:0 12px!important;margin-block-start:-8px}
+.st-key-quiet>*{flex:none!important;inline-size:auto!important}
+.st-key-quiet button{min-block-size:48px;padding-inline:4px;color:var(--ink)}
+.st-key-quiet button p{font-size:.9375rem;font-weight:600;white-space:nowrap}
 </style>"""
 
 
@@ -79,15 +91,46 @@ def save(book: Book, rows: list[dict], source: str) -> None:
     go("Entries")
 
 
-def check(book: Book) -> None:
-    """The user sees and corrects every entry before the book changes."""
-    st.subheader("Check before you save")
-    if state.heard:
-        st.text(f"Heard: {state.heard}")
-    if state.status == "none":
-        st.info("I found no payment in that. Say the amount, or fill in the form.")
-    elif state.status == "failed":
-        st.warning("I could not read the reply. Fill in the form by hand, or try again.")
+# a heading pulls the next part up, and here that part is a card
+CHECK_CSS = "<style>.st-key-part-check .stHeading{margin-block-end:12px}</style>"
+
+
+def day_word(day: str, today: date) -> str:
+    spent = date.fromisoformat(day)
+    return {0: "Today", 1: "Yesterday"}.get((today - spent).days, f"{spent:%d %b}")
+
+
+def summary(book: Book, rows: list[dict]) -> str:
+    """What the app understood, with every change that the family made below."""
+    out = []
+    for r in rows:
+        kind = r["category"] or "Transfer"
+        name = r["merchant"] or kind
+        small = [kind if name != kind else "", "Income" if r["kind"] == "income" else "",
+                 day_word(r["spent_on"], book.today)]
+        out.append((config.ICONS.get(r["category"] or "transfer", config.PLAIN_ICON), name,
+                    " · ".join(filter(None, small)), r["amount"]))
+    return signals.got(out)
+
+
+def changed(rows: list[dict], drafts: list[dict]) -> bool:
+    return any((row.get(k) or None) != (draft.get(k) or None) for row, draft in zip(rows, drafts)
+               for k in ("kind", "amount", "category", "merchant", "member", "account_id",
+                         "to_account_id", "to_member", "spent_on", "note"))
+
+
+def save_button(book: Book, rows: list[dict], gaps: list[str], label: str, warn: bool) -> None:
+    """warn: say what is missing before a tap too."""
+    tapped = st.button(label, type="primary", width="stretch")
+    if gaps:
+        if tapped or warn:
+            (st.error if tapped else st.warning)(f"Fill in: {', '.join(dict.fromkeys(gaps))}.")
+    elif tapped:
+        save(book, rows, state.source)
+
+
+def edit_boxes(book: Book) -> tuple[list[dict], list[str]]:
+    """One box for each entry. Returns the entries as they are now, and what they still need."""
     rows, gaps = [], []
     many = len(state.drafts) > 1
     for i, draft in enumerate(state.drafts):
@@ -95,8 +138,8 @@ def check(book: Book) -> None:
         # an open box keeps its place even while its title changes
         amount = ledger.rupees(draft["amount"]) if draft["amount"] else "amount missing"
         name = plain(draft["merchant"] or draft["category"] or "Transfer")
-        with st.expander(f"**{name}** · {amount}", expanded=not many or not draft["amount"]
-                         or bool(ledger.missing(draft, book.accounts)), key=f"{key}box"):
+        with st.expander(f"**{name}** · {amount}", key=f"{key}box",
+                         expanded=bool(ledger.missing(draft, book.accounts))):
             row = entry_fields(book, draft, key)
             rows.append(row)
             gap = ledger.missing(row, book.accounts)
@@ -109,16 +152,41 @@ def check(book: Book) -> None:
             if many and st.button("Remove this entry", key=f"{key}drop"):
                 state.drafts.pop(i)
                 st.rerun()
-    if st.button("Add another entry", icon=":material/add:", width="stretch"):
-        top = max(d["n"] for d in state.drafts)
-        state.drafts.append({**blank(book, state.drafts[0]["member"]), "n": top + 1})
-        st.rerun()
+    return rows, gaps
+
+
+def check(book: Book) -> None:
+    """The user sees and corrects every entry before the book changes."""
+    st.html(CHECK_CSS)
+    st.subheader("Check before you save")
+    understood = any(d["amount"] for d in state.drafts)       # else the family fills in a form
+    if state.heard and not understood:
+        st.text(f"Heard: {state.heard}")
+    if state.status == "none":
+        st.info("I found no payment in that. Say the amount, or fill in the form.")
+    elif state.status == "failed":
+        st.warning("I could not read the reply. Fill in the form by hand, or try again.")
+    top = st.container(key="check-top")         # filled after the boxes, so it shows each change
+    if understood:
+        st.html('<h3 style="margin:0">Change something</h3>'
+                "<small>Optional. Open an entry to correct it.</small>")
+    rows, gaps = edit_boxes(book)
     label = "Save" if len(rows) == 1 else f"Save {len(rows)} entries"
-    if st.button(label, type="primary", width="stretch"):
-        if gaps:
-            st.error(f"Fill in: {', '.join(dict.fromkeys(gaps))}.")
-        else:
-            save(book, rows, state.source)
+    if understood:
+        with top:
+            with st.container(key="pane-got"):
+                if state.heard:
+                    st.html("<small>I heard</small>" + signals.heard(state.heard, state.drafts))
+                st.html(summary(book, rows))
+            save_button(book, rows, gaps, label, warn=True)
+    if st.button("Add another entry", icon=":material/add:", width="stretch"):
+        number = max(d["n"] for d in state.drafts)
+        state.drafts.append({**blank(book, state.drafts[0]["member"]), "n": number + 1})
+        st.rerun()
+    if not understood:
+        save_button(book, rows, gaps, label, warn=False)
+    elif changed(rows, state.drafts):           # the first button is far above by now
+        save_button(book, rows, gaps, "Save with my changes", warn=False)
     if st.button("Cancel", width="stretch"):
         del state.drafts
         state.form = state.get("form", 0) + 1
@@ -132,7 +200,13 @@ def use_example(sentence: str) -> None:
     state[f"typed{state.form}"] = sentence
 
 
-def examples(book: Book) -> None:
+def examples(book: Book, audio) -> None:
+    """What to say, until the first recording. After that the family knows."""
+    if audio:
+        state.spoke = True
+    if state.get("spoke"):
+        return
+    st.html(SPEAKING_CSS)
     if book.is_demo:
         st.html(EXAMPLES_CSS)
         with st.container(key="examples", horizontal=True):
@@ -143,9 +217,10 @@ def examples(book: Book) -> None:
 
 
 def screen(book: Book) -> None:
-    part = "check" if "drafts" in state else "ask" if "ask" in state else "talk"
-    with place(("talk", "check", "ask"), part):
-        {"talk": talk, "check": check, "ask": ask.screen}[part](book)
+    part = ("check" if "drafts" in state else "ask" if "ask" in state
+            else "history" if "history" in state else "talk")
+    with place(("talk", "check", "ask", "history"), part):
+        {"talk": talk, "check": check, "ask": ask.screen, "history": history.screen}[part](book)
 
 
 def talk(book: Book) -> None:
@@ -160,7 +235,8 @@ def talk(book: Book) -> None:
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
     audio = st.audio_input("Tell me what you spent, or ask before you buy.", sample_rate=16000,
                            key=f"audio{form}")
-    examples(book)
+    with st.container(key="prompts"):       # always here, so nothing below it moves
+        examples(book, audio)
     typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
                           key=f"typed{form}")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
@@ -181,66 +257,29 @@ def talk(book: Book) -> None:
             start_check(book, result, heard, source, who)
         elif not audio:
             st.warning("Speak or type an expense first.")
-    deals.teaser(book)
+    history.button(book, who)
+    insight.card(book)
+    st.html(QUIET_CSS)
+    with st.container(key="ways"), st.expander("Other ways to add"):
+        other_ways(book, who, form)
     open_day = book.today.isoformat() not in review.logged(book.expenses, book.quiet)
-    with st.container(key="line-other"):
-        columns = st.columns(2 if open_day else 1)
-        if columns[0].button("Fill in by hand", width="stretch"):
-            start_check(book, sarvam.ParseResult([], "ok"), "", "text", who)
-        if open_day and columns[1].button("No spend today", width="stretch"):
+    if not open_day and not book.is_demo:
+        return
+    with st.container(key="quiet", horizontal=True):
+        if open_day and st.button("No spend today", type="tertiary"):
             db.add_quiet_day(book.today, who, book.path)
             st.rerun()
-
-    with st.expander("Add a bill photo"):
-        photo = st.file_uploader("Photo of one bill", type=["jpg", "jpeg", "png"],
-                                 key=f"bill{form}")
-        if photo and st.button("Read this bill"):
-            result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today,
-                                 book=book)
-            start_check(book, result, "", "bill", who)
-
-    question.card(book)              # below the microphone, which always comes first
-    ticket(book)
-    if book.now >= daily.EVENING:
-        from ui.review import voice_button
-        text, tamil = daily.line(book.expenses, book.quiet, book.today)
-        with st.container(key="pane-evening"):
-            st.write(plain(text))
-            voice_button("Hear it in Tamil", tamil, "hear_evening", book)
-    bills = ledger.upcoming(db.recurring(book.path), book.today)
-    if bills:
-        st.html(f'<div class="split" style="align-items:baseline"><h3 style="margin:0">Coming up</h3>'
-                f'<small>{ledger.rupees(sum(b["amount"] for b in bills))} planned</small></div>'
-                + parts.calendar_cards(bills))
-    if not book.expenses.empty and not (book.profile or {}).get("goal"):
-        with st.container(key="pane-goal"):
-            st.write("Good start. Now choose one goal. It takes one minute.")
-            if st.button("Choose one goal", width="stretch"):
-                go("More")
-    if book.is_demo and st.button("See live scenarios", icon=":material/bolt:", width="stretch"):
-        state.live = True
-        st.rerun()
+        if book.is_demo and st.button("See live scenarios", icon=":material/bolt:",
+                                      type="tertiary"):
+            state.live = True
+            st.rerun()
 
 
-def ticket(book: Book) -> None:
-    """This week on one ticket. Tap a day to see it."""
-    monday = review.monday_of(book.today)
-    week = [monday + timedelta(days=i) for i in range(7)]
-    logged = review.logged(book.expenses, book.quiet)
-    days = review.days_logged(book.expenses, book.quiet, monday)
-    with st.container(key="pane-ticket"):
-        day = st.segmented_control(
-            "Day", week, default=book.today, key="week", label_visibility="collapsed",
-            format_func=lambda d: parts.day_label(d, book.today, logged)) or book.today
-        rows = book.expenses[book.expenses.spent_on == day.isoformat()]
-        name = "Today" if day == book.today else f"{day:%A}"
-        if day > book.today:
-            note = "This day is still to come."
-        elif not rows.empty:
-            note = f"{len(rows)} {'expense' if len(rows) == 1 else 'expenses'}"
-        else:
-            note = "No spend" if day.isoformat() in logged else "Nothing logged"
-        st.html(f'<div class="tear"></div><div class="split"><div><small>{name}, {day:%d %b}</small>'
-                f'{parts.amount(rows.amount.sum(), "mid")}<small>{note}</small></div>'
-                f'<div style="text-align:end"><div class="mid">{days} of 7 days</div>'
-                "<small>Four make a good week</small></div></div>")
+def other_ways(book: Book, who: str, form: int) -> None:
+    """The ways to log one entry without a sentence."""
+    if st.button("Fill in by hand", width="stretch"):
+        start_check(book, sarvam.ParseResult([], "ok"), "", "text", who)
+    photo = st.file_uploader("Photo of one bill", type=["jpg", "jpeg", "png"], key=f"bill{form}")
+    if photo and st.button("Read this bill", width="stretch"):
+        result = sarvam_call(sarvam.read_bill, photo.getvalue(), photo.type, book.today, book=book)
+        start_check(book, result, "", "bill", who)

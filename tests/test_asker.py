@@ -259,7 +259,7 @@ def start(app, rows):
     path = book_path(app)
     db.add([{**r, "spent_on": (today - timedelta(days=r.pop("days"))).isoformat()}
             for r in [dict(r) for r in rows]], "text", "Me", path)
-    return show(app, "Log"), path
+    return show(app, "Review"), path
 
 
 def app_today(app):
@@ -291,7 +291,7 @@ def test_card_tap_then_change_and_delete(app):  # noqa: F811
     next(b for b in app.button if (b.key or "").startswith("facts-")).click().run()
     press(app, "Delete this fact")
     assert db.facts(path) == [] and "Nothing yet" in words(app)
-    show(app, "Log")
+    show(app, "Review")
     assert "One question for today" not in words(app)
     show(app, "More")
     press(app, "Answer an earlier question")
@@ -347,7 +347,7 @@ def test_demo_family_has_one_good_question(book, today):
 def test_demo_keep_changes_the_step(app):  # noqa: F811
     app.session_state["view"] = "Demo family"
     app.run()
-    show(app, "Log")
+    show(app, "Review")
     press(app, "Keep it")
     db.save_fact("keep", "Food delivery", "keep", app_today(app), book_path(app))
     show(app, "Review")
