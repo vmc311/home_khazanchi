@@ -106,7 +106,8 @@ def screen(book: Book) -> None:
 def buy(book: Book, n: dict) -> None:
     what = st.text_input("What do you want to buy?", placeholder="Google Pixel 10a", key="ask-what")
     price = st.number_input("Price (₹)", 0, 9_999_999, step=1000, key="ask-price")
-    start = st.selectbox("Asking in", range(1, 13), index=book.today.month - 1,
+    st.session_state.setdefault("ask-month", book.today.month)
+    start = st.selectbox("Asking in", range(1, 13), 
                          format_func=lambda m: calendar.month_name[m], key="ask-month")
     if not price:
         return

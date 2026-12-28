@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from core import db, kpi, ledger, review
+from core import db, kpi, ledger, review, savedby
 from core.ledger import rupees
 from ui import deals
 from ui.common import Book, go
@@ -47,7 +47,7 @@ def week_chart(s: dict) -> None:
 
 def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
     """What to change, why, and what it could keep in a month."""
-    out = []
+    out = savedby.netflix(book)
     for name, more in s["up"].head(3).items():
         share = f", {100 * more / s['total']:.0f}% of this month's spend" if s["total"] else ""
         out.append((f"Bring {name} back to usual",
@@ -58,8 +58,27 @@ def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
             out.append((m.headline, "A checked deal. Confirm the price before you pay.", m.yearly / 12))
     chosen = (book.profile or {}).get("actions", {})
     hidden = {t for t, a in chosen.items()
-              if a["state"] == "ignore" or (a["state"] == "later" and a["until"] > book.today.isoformat())}
-    return sorted((x for x in out if x[0] not in hidden), key=lambda x: -x[2])
+              if a["state"] in ("ignore", "follow", "done") or (a["state"] == "later" and a["until"] > book.today.isoformat())}
+    return sorted((x for x in out if x[0] not in hidden), key=lambda x: (not x[0].startswith("Stop the second"), -x[2]))
+
+
+def saved_card(book: Book) -> None:
+    now = f"{book.today:%Y-%m}"
+    month = sum(v for _, v in savedby.counted(book, now))
+    waiting = sum(a["value"] for a in savedby.chosen(book).values() if a["state"] == "follow" and not a["once"])
+    with st.container(border=True):
+        st.metric("Khazanchi saved you, this month", rupees(round(month)))
+        if waiting:
+            st.caption(f"{rupees(round(waiting))} more when you finish what you accepted.")
+        with st.expander("How?"):
+            history = savedby.by_month(book)
+            if not history:
+                st.write("Accept a suggestion and mark it done. It is counted here.")
+            for m, items in history:
+                st.markdown(f"**{calendar.month_name[int(m[5:])]} {m[:4]}: {rupees(round(sum(v for _, v in items)))}**")
+                for title, value in items:
+                    st.write(f"{title}: {rupees(round(value))}")
+            st.caption("Counted from what you marked done. Estimates, not bank proof.")
 
 
 def home(book: Book) -> None:
@@ -69,6 +88,7 @@ def home(book: Book) -> None:
         if st.button("Add a spend", type="primary", width="stretch"):
             go("Log")
         return
+    saved_card(book)
     n = kpi.numbers(book)
     pct = lambda v: "-" if v is None else f"{100 * v:.0f}%"
     st.metric("Safe to spend a day until salary", rupees(round(n["per_day"])),
@@ -132,44 +152,49 @@ def insights(book: Book) -> None:
 
 
 def actions(book: Book) -> None:
+    saved_card(book)
     st.subheader("What could be better")
+    for i, (title, a) in enumerate(list(savedby.chosen(book).items())):
+        if a["state"] != "follow":
+            continue
+        with st.container(border=True):
+            st.markdown(f"**{title}** · {rupees(round(a['value']))}")
+            for n_, step in enumerate(steps(title, a["value"]), 1):
+                st.checkbox(step, key=f"step-{i}-{n_}")
+            x, y = st.columns(2)
+            if x.button("Done", key=f"done-{i}", type="primary", width="stretch"):
+                mark(book, title, "done", a["value"])
+            if y.button("Drop it", key=f"stop-{i}", width="stretch"):
+                mark(book, title, None)
     n = kpi.numbers(book)
     if n["aside"]:
-        with st.container(border=True):
-            st.markdown(f"**Keep {rupees(round(n['aside'], -2))} aside each month**")
-            st.write("It spreads last year's heavy months over twelve: " + ", ".join(
-                f"{calendar.month_abbr[int(m[5:])]} +{rupees(round(v))}" for m, v in n["big"].items()))
-            st.caption("Check: the amount set aside each month.")
+        st.info(f"Keep {rupees(round(n['aside'], -2))} aside each month for heavy months such as "
+                + ", ".join(calendar.month_abbr[int(m[5:])] for m in n["big"]) + ".")
     found = ideas(book, stats(book))
     if not found:
-        st.info("Nothing stands out yet. More entries will sharpen this.")
-    chosen = (book.profile or {}).get("actions", {})
+        st.caption("No new suggestions right now.")
     for i, (title, why, value) in enumerate(found[:4]):
         with st.container(border=True):
             st.markdown(f"**{title}**")
             st.write(why)
-            st.caption(f"Could keep about {rupees(round(value))} a month. An estimate, not money saved yet.")
-            if chosen.get(title, {}).get("state") == "follow":
-                st.success("You chose to follow this.")
-                for n_, step in enumerate(steps(title, value), 1):
-                    st.checkbox(step, key=f"step-{i}-{n_}-{title}")
-                if st.button("Stop following", key=f"stop-{i}"):
-                    mark(book, title, None)
-                continue
-            for col, (label, state) in zip(st.columns(3), (("Follow", "follow"), ("Not now", "later"),
+            st.caption(f"Could keep about {rupees(round(value))} a month.")
+            for col, (label, state) in zip(st.columns(3), (("Accept", "follow"), ("Not now", "later"),
                                                            ("Ignore", "ignore"))):
                 if col.button(label, key=f"{state}-{i}", width="stretch",
                               type="primary" if state == "follow" else "secondary"):
-                    mark(book, title, state)
-    if any(a["state"] != "follow" for a in chosen.values()) and st.button("Show hidden suggestions"):
-        book.save_profile(actions={t: a for t, a in chosen.items() if a["state"] == "follow"})
+                    mark(book, title, state, value)
+    chosen = savedby.chosen(book)
+    if any(a["state"] in ("later", "ignore") for a in chosen.values()) and st.button("Show hidden suggestions"):
+        book.save_profile(actions={t: a for t, a in chosen.items() if a["state"] in ("follow", "done")})
         st.rerun()
 
 
-def mark(book: Book, title: str, state: str | None) -> None:
-    chosen = dict((book.profile or {}).get("actions", {}))
+def mark(book: Book, title: str, state: str | None, value: float = 0) -> None:
+    chosen = dict(savedby.chosen(book))
     if state:
-        chosen[title] = {"state": state, "until": (book.today + timedelta(days=7)).isoformat()}
+        chosen[title] = {"state": state, "value": value, "on": book.today.isoformat(),
+                         "once": title.startswith("Bring "),
+                         "until": (book.today + timedelta(days=7)).isoformat()}
     else:
         chosen.pop(title, None)
     book.save_profile(actions=chosen)
@@ -183,6 +208,10 @@ def steps(title: str, value: float) -> list[str]:
                 f"Set it as the {name} budget in Plan.",
                 "Before the next spend there, check what is left in Track.",
                 "Look again next Sunday."]
+    if "Netflix" in title:
+        return ["Check that you never watch on more than two screens at once.",
+                "Sign in on both phones with the two-screen plan.",
+                "Cancel the second plan before it renews."]
     return ["Open the deal under See deals and confirm today's price.",
             "Check the date your current plan renews.",
             "Switch at renewal, then stop the old payment."]

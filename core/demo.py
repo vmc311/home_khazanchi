@@ -104,7 +104,7 @@ def year_rows(today: date) -> list[dict]:
             year = today.year if (month, day) < (today.month, today.day) else today.year - 1
             when = date(year, month, day)
             # the five recent weeks bring their own small daily spends
-            if when >= recent and r["category"] in ("Restaurants", "Groceries", "Transport"):
+            if when >= recent and r["category"] in ("Restaurants", "Groceries", "Transport", "Shopping"):
                 continue
             out.append((when, int(r["amount"]), r["category"], r["merchant"],
                         "Rahul" if r["category"] in ("Fuel", "EMI", "Salary") else "Asha"))
@@ -190,7 +190,9 @@ def _ready(today: date) -> bytes:
 
 
 def _make(path: str, today: date) -> None:
-    store.save_profile(FAMILY, path)
+    earlier_month = (today.replace(day=1) - timedelta(days=1)).isoformat()
+    store.save_profile({**FAMILY, "actions": {"Order in one time less": {
+        "state": "done", "value": 370, "on": earlier_month, "once": False, "until": earlier_month}}}, path)
     bank, card, cash = (db.save_account(
         {"name": n, "kind": k, "last4": "", "holder": h, "opening": o}, path)
         for n, k, h, o in ACCOUNTS)
@@ -206,7 +208,11 @@ def _make(path: str, today: date) -> None:
     db.add(past + late + pay + entries, "sample", "Asha", path)
     monday = review.review_week(today)
     old, new = first_day(today).isoformat(), first_week(today).isoformat()
-    for day, entry in ((10, {"kind": "expense", "amount": 799, "category": "Utilities",
+    for day, entry in ((8, {"kind": "expense", "amount": 149, "category": "Entertainment",
+                             "merchant": "Netflix Mobile", "member": "Asha", "account_id": bank}),
+                       (9, {"kind": "expense", "amount": 499, "category": "Entertainment",
+                             "merchant": "Netflix Standard", "member": "Rahul", "account_id": bank}),
+                       (10, {"kind": "expense", "amount": 799, "category": "Utilities",
                              "merchant": "Internet", "member": "Asha", "account_id": bank}),
                        (12, {"kind": "expense", "amount": 349, "category": "Utilities",
                              "merchant": "Jio recharge", "member": "Rahul", "account_id": bank}),
