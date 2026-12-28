@@ -20,7 +20,7 @@ def guide():
     for n, (tab, what) in enumerate([
             ("Home", "See what's safe to spend this month, and steps that can help your goal."), ("Plan", "Add income, set budgets and choose what you're saving for"),
             ("Talk", ""Auto 80, Swiggy 450." Speak or type, check, and save"),
-            ("Track", "Compare your budget with what you actually spent, and catch overspending"),
+            ("Talk", "“Auto 80, Swiggy 450.” Speak or type, check, and save"),
             ("Improve", "Get periodic reviews, pick changes and find deals on what you already pay for")], 1):
         st.markdown(f"**{n}. {tab}**: {what}")
     if st.button("Got it", type="primary", width="stretch"):
