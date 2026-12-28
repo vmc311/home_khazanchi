@@ -108,30 +108,29 @@ VALUE = (("📝", "Plan", "Income, budgets, bills and your goal"),
          ("🌱", "Improve", "A Sunday review in Tamil, one step to take, and deals to check"))
 
 
-LANDING = [("Plan", "Income, budgets, bills and one goal"),
-           ("Talk", "Say or type a spend, in Tamil or English"),
-           ("Track", "Budget against what you really spent"),
-           ("Improve", "A weekly review, one step and deals")]
 LANDING_CSS = """<style>
-.hero{font-size:2.25rem!important;line-height:1.15!important;margin:12px 0 4px!important}
-.way{display:flex;gap:16px;padding:14px 0;border-block-end:1px solid var(--line)}
-.way b{min-width:5.5rem}
+.hero{font-size:2.4rem!important;line-height:1.12!important;margin:16px 0 8px!important}
+.gain{padding:14px 0;border-block-start:1px solid var(--line)}
+.gain b{display:block;font-size:1.1rem}
 </style>"""
+GAINS = [("No more month-end mystery", "See where your salary went, without typing into a spreadsheet."),
+         ("Spend with confidence", "Know how you stand against your budget before the month runs out."),
+         ("Keep more of what you earn", "Get clear next steps from your own spending.")]
 
 
 def start(book: Book) -> None:
-    """The first screen: the promise, the four things the app does, and two ways in."""
+    """The first screen: what the family gets, and two ways in."""
     st.html(LANDING_CSS)
-    st.html('<h2 class="hero">Know where it went. Keep more of it.</h2>'
-            f"<p>Your family&rsquo;s khazanchi {parts.COIN}</p>")
-    st.html("".join(f'<div class="way"><b>{a}</b><span>{b}</span></div>' for a, b in LANDING))
+    st.html(f'<h2 class="hero">Your salary, with a khazanchi {parts.COIN} watching over it.</h2>'
+            "<p>A money companion for salaried families. Just say what you spent, in Tamil or English.</p>")
+    st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
     if st.button("Try the demo", type="primary", width="stretch"):
         state.view = DEMO
         st.rerun()
     if st.button("Start our book", type="tertiary", width="stretch"):
         state[name_of(book, "started")] = True
         st.rerun()
-    st.caption("Coming soon: net worth and investments.")
+    st.caption("Coming soon: net worth, investments and Khazanchi for small businesses.")
 
 
 def first(book: Book) -> None:

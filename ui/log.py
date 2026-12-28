@@ -236,6 +236,8 @@ def talk(book: Book) -> None:
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
     voice = st.container(border=True)
     voice.subheader("Voice")
+    mine = book.expenses[book.expenses.spent_on == book.today.isoformat()]
+    voice.caption(f"Today so far: {ledger.rupees(mine.amount.sum())} in {len(mine)} spends. Stop recording and it is read at once.")
     audio = voice.audio_input("Voice", sample_rate=16000, key=f"audio{form}",
                               label_visibility="collapsed")
     spoken = just_spoken(audio, "talk")
