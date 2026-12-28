@@ -5,7 +5,7 @@ from datetime import date
 import streamlit as st
 
 import config
-from core import db, demo, ledger, review, sarvam
+from core import lang, db, demo, ledger, review, sarvam
 from ui import ask, history, insight, parts, signals
 from ui.common import Book, entry_fields, go, just_spoken, place, plain, sarvam_call
 
@@ -227,25 +227,30 @@ def screen(book: Book) -> None:
 
 def talk(book: Book) -> None:
     form = state.setdefault("form", 0)
+    if st.button("Ask Khazanchi: can we buy it?", width="stretch"):
+        go("Ask")
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
-    st.html(PROMISE)
     who = book.members[0]
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
-    audio = st.audio_input("Tap the coin and say what you spent", sample_rate=16000,
-                           key=f"audio{form}")
+    voice = st.container(border=True)
+    voice.subheader("Voice")
+    mine = book.expenses[book.expenses.spent_on == book.today.isoformat()]
+    voice.caption(f"Today so far: {ledger.rupees(mine.amount.sum())} in {len(mine)} spends. Stop recording and it is read at once.")
+    audio = voice.audio_input("Voice", sample_rate=16000, key=f"audio{form}",
+                              label_visibility="collapsed")
     spoken = just_spoken(audio, "talk")
     prompts = st.container(key="prompts")   # always here, so nothing below it moves
-    with prompts:
-        examples(book, audio)
-    typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
-                          key=f"typed{form}")
+    text = st.container(border=True)
+    text.subheader("Text")
+    typed = text.text_input("Text", placeholder="Type here", key=f"typed{form}",
+                            label_visibility="collapsed")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
                "accounts": [a["name"] for a in book.accounts], "members": book.members}
-    if st.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
+    if text.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
         with prompts:                       # the wait shows under the coin, where the eye is
             tell(book, audio if spoken or not typed.strip() else None, typed.strip(), context, who)
     history.button(book, who)
@@ -269,6 +274,7 @@ def talk(book: Book) -> None:
 def tell(book: Book, audio, typed: str, context: dict, who: str) -> None:
     """Read one recording or one typed line, then open the check screen."""
     heard, source = typed, "text"
+    lang.typed(typed)
     if audio:
         data, source = audio.getvalue(), "voice"
         key = hashlib.sha256(data).hexdigest()          # one recording is paid for once

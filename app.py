@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
+from ui import khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
 from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
@@ -29,7 +29,7 @@ if is_demo and not Path(path).exists():
 if state.get("open_path") != path:          # leave nothing behind from the other book
     forget()
     state.open_path = path
-    state.goto = "Log"
+    state.goto = "Home"
 
 if state.get("ran") != (path, today):       # rent, EMIs and other entries that are due
     if added := db.run_recurring(today, path):
@@ -51,8 +51,12 @@ else:
     before = state.get("last_page")
 
 with st.container(key="line-top"):
-    name, icon = st.columns([1, 0.16], vertical_alignment="center")
+    name, ask_, icon = st.columns([1, 0.16, 0.16], vertical_alignment="center")
     name.title(config.APP_NAME)
+    if ask_.button("How to use", icon=":material/help:", key="help") or (
+            is_demo and not state.get("guided")):
+        state.guided = True
+        hub.guide()
     if icon.button("Your home", icon=":material/account_circle:", key="profile",
                    help="Your home: names, goal, reminders and settings"):
         state.live = False
@@ -60,7 +64,7 @@ with st.container(key="line-top"):
 
 page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
                             format_func=lambda p: f":material/{PAGES[p][0]}: {PAGES[p][1]}")
-page = page or state.get("last_page", "Log")          # a tap on the open tab keeps it open
+page = page or state.get("last_page", "Home")         # a tap on the open tab keeps it open
 with st.container():                        # always here, so nothing below it moves and is redrawn
     if before != page:
         theme.scroll_up(page)
@@ -79,7 +83,8 @@ if is_demo:
 else:
     st.empty()                          # the same number of parts above the page, demo or not
 
-SCREENS = {"Log": log, "Entries": entries, "Review": review, "Goal": goal, "Deals": deals,
+SCREENS = {"Home": hub.HOME, "Plan": hub.PLAN, "Log": log, "Entries": hub.TRACK,
+           "Review": hub.IMPROVE, "Ask": khazanchi, "Goal": goal, "Deals": deals,
            "More": more, "Live": live}
 now_open = "Live" if state.get("live") and is_demo else page
 with place(SCREENS, now_open, "screen"):

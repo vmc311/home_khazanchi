@@ -7,7 +7,7 @@ import streamlit as st
 
 import config
 from core import books, db, home, ledger, sarvam
-from ui import parts, signals, theme
+from ui import hub, parts, signals, theme
 from ui.common import DEMO, Book, go, just_spoken, plain, sarvam_call
 from ui.log import PROMISE
 
@@ -102,13 +102,31 @@ def example() -> str:
             f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{extra}</div>")
 
 
+VALUE = (("📝", "Plan", "Income, budgets, bills and your goal"),
+         ("🎙️", "Talk", "Say or type spends in Hindi, Tamil or English, or add a bill or UPI screenshot"),
+         ("📊", "Track", "Cash flow, and budget against actual spending"),
+         ("🌱", "Improve", "A Sunday review in your language, one step to take, and deals to check"))
+
+
+LANDING_CSS = """<style>
+.hero{font-size:2.4rem!important;line-height:1.12!important;margin:16px 0 8px!important}
+.gain{padding:14px 0;border-block-start:1px solid var(--line)}
+.gain b{display:block;font-size:1.1rem}
+</style>"""
+GAINS = [("No more month-end mystery", "See where your salary went, without typing into a spreadsheet."),
+         ("Spend with confidence", "Know how you stand against your budget before the month runs out."),
+         ("Keep more of what you earn", "Get clear next steps from your own spending."),
+         ("Coming soon", "Khazanchi for small businesses, and a net worth and investment tracker "
+          "for individuals and families.")]
+
+
 def start(book: Book) -> None:
-    """The first screen: the promise, one worked example, and one clear thing to tap."""
-    st.html(EXAMPLE_CSS)
-    st.html(PROMISE)
-    with st.container(key="pane-example"):
-        st.html(example())
-    if st.button("Try it", type="primary", width="stretch"):
+    """The first screen: what the family gets, and two ways in."""
+    st.html(LANDING_CSS)
+    st.html(f'<h2 class="hero">Your income, with a khazanchi {parts.COIN} watching over it.</h2>'
+            "<p>Money companion for individuals and families. Just say what you spent in Hindi, Tamil or English. More regional languages coming soon.</p>")
+    st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
+    if st.button("Try the demo", type="primary", width="stretch"):
         state.view = DEMO
         st.rerun()
     if st.button("Start our book", type="tertiary", width="stretch"):
@@ -272,7 +290,7 @@ def save(book: Book, talk: home.HomeTalk) -> None:
     clear(book)
     hello = f"Welcome, {plain(changes['space'])}." if talk.members else "Your book is ready."
     state.flash = f"{hello} Now say your first expense."
-    go("Log")
+    go("Plan")
 
 
 def clear(book: Book) -> None:

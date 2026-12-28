@@ -3,7 +3,7 @@ import hashlib
 
 import streamlit as st
 
-from core import asker, db, sarvam
+from core import asker, db, sarvam, lang
 from ui import parts
 from ui.common import Book, just_spoken, sarvam_call
 
@@ -33,7 +33,7 @@ def card(book: Book) -> None:
                 db.close_question(q.key, "skipped", "", book.path)
                 state.flash = "Skipped. I will not ask this again."
                 st.rerun()
-            voice_button("Hear it in Tamil", q.tamil, f"{key}hear", book)
+            voice_button(f"Hear it in {lang.name()}", q.tamil, f"{key}hear", book)
     if value:
         answer(book, q, value)
         st.rerun()

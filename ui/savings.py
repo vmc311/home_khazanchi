@@ -4,7 +4,7 @@ from datetime import date
 
 import streamlit as st
 
-from core import db, ledger, sarvam, savings
+from core import db, ledger, sarvam, savings, lang
 from ui import draw_savings, parts
 from ui.common import Book, just_spoken, plain, sarvam_call
 
@@ -203,7 +203,7 @@ def screen(book: Book) -> None:
                     + parts.points(savings.facts(
                         pic, holdings, savings.needs_each_month(book.expenses, book.today),
                         book.today)))
-            voice_button("Hear it in Tamil", savings.script(pic), "hear_wealth", book)
+            voice_button(f"Hear it in {lang.name()}", savings.script(pic), "hear_wealth", book)
         if pic.parts:
             st.subheader("Where it is")
             with st.container(key="pane-where"):
