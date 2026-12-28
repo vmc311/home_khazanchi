@@ -100,7 +100,7 @@ def year_rows(today: date) -> list[dict]:
     recent, out = first_week(today), []
     with open(Path(__file__).with_name("demo_year.csv")) as f:
         for r in csv.DictReader(f):
-            month, day = int(r["month"]), min(int(r["day"]), 28)
+            month, day = int(r["month"]), 1 if r["category"] == "Salary" else min(int(r["day"]), 28)
             year = today.year if (month, day) < (today.month, today.day) else today.year - 1
             when = date(year, month, day)
             # the five recent weeks bring their own small daily spends
