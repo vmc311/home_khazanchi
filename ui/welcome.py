@@ -7,7 +7,7 @@ import streamlit as st
 
 import config
 from core import books, db, home, ledger, sarvam
-from ui import parts, signals, theme
+from ui import hub, parts, signals, theme
 from ui.common import DEMO, Book, go, just_spoken, plain, sarvam_call
 from ui.log import PROMISE
 
@@ -102,18 +102,36 @@ def example() -> str:
             f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{extra}</div>")
 
 
+VALUE = (("📝", "Plan", "Income, budgets, bills and your goal"),
+         ("🎙️", "Talk", "Say or type spends in Tamil or English, or add a bill or UPI screenshot"),
+         ("📊", "Track", "Cash flow, and budget against actual spending"),
+         ("🌱", "Improve", "A Sunday review in Tamil, one step to take, and deals to check"))
+
+
+LANDING = [("Plan", "Income, budgets, bills and one goal"),
+           ("Talk", "Say or type a spend, in Tamil or English"),
+           ("Track", "Budget against what you really spent"),
+           ("Improve", "A weekly review, one step and deals")]
+LANDING_CSS = """<style>
+.hero{font-size:2.25rem!important;line-height:1.15!important;margin:12px 0 4px!important}
+.way{display:flex;gap:16px;padding:14px 0;border-block-end:1px solid var(--line)}
+.way b{min-width:5.5rem}
+</style>"""
+
+
 def start(book: Book) -> None:
-    """The first screen: the promise, one worked example, and one clear thing to tap."""
-    st.html(EXAMPLE_CSS)
-    st.html(PROMISE)
-    with st.container(key="pane-example"):
-        st.html(example())
-    if st.button("Try it", type="primary", width="stretch"):
+    """The first screen: the promise, the four things the app does, and two ways in."""
+    st.html(LANDING_CSS)
+    st.html('<h2 class="hero">Know where it went. Keep more of it.</h2>'
+            f"<p>Your family&rsquo;s khazanchi {parts.COIN}</p>")
+    st.html("".join(f'<div class="way"><b>{a}</b><span>{b}</span></div>' for a, b in LANDING))
+    if st.button("Try the demo", type="primary", width="stretch"):
         state.view = DEMO
         st.rerun()
     if st.button("Start our book", type="tertiary", width="stretch"):
         state[name_of(book, "started")] = True
         st.rerun()
+    st.caption("Coming soon: net worth and investments.")
 
 
 def first(book: Book) -> None:
