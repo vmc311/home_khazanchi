@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import streamlit as st
 
-from core import advisor, db, deals, ledger, sarvam
+from core import advisor, db, deals, ledger, sarvam, lang
 from ui import parts
 from ui.common import Book, go, plain, sarvam_call
 
@@ -40,7 +40,7 @@ def screen(book: Book) -> None:
         text, tamil = advisor.FIXED[ask["intent"]]
         with st.container(key="pane-ask"):
             st.write(text)
-            voice_button("Hear it in Tamil", tamil, "hear_ask", book)
+            voice_button(f"Hear it in {lang.name()}", tamil, "hear_ask", book)
         close()
         return
 
@@ -63,7 +63,7 @@ def screen(book: Book) -> None:
                 + parts.points([f["text"] for f in found.facts]
                                or [advisor.FIXED["need" if found.kind == "need" else "none"][0]]))
         if found.facts:
-            if st.button("Hear it in Tamil", icon=":material/volume_up:", key="word_ask"):
+            if st.button(f"Hear it in {lang.name()}", icon=":material/volume_up:", key="word_ask"):
                 script = tamil_words(book, found)
                 st.markdown(advisor.fill(script, found.facts, voice=False))
                 sound = sarvam_call(sarvam.speak, advisor.fill(script, found.facts, voice=True),
@@ -71,7 +71,7 @@ def screen(book: Book) -> None:
                 if sound:
                     st.audio(sound, format="audio/mp3", autoplay=True)
         else:
-            voice_button("Hear it in Tamil",
+            voice_button(f"Hear it in {lang.name()}",
                          advisor.FIXED["need" if found.kind == "need" else "none"][1],
                          "hear_ask", book)
     if found.kind == "want" and (deal := deals.about(ask["item"], row.get("merchant") or "",

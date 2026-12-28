@@ -11,9 +11,11 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
 
+import streamlit as st
 from sarvamai import SarvamAI
 
 import config
+from core import lang
 from config import CATEGORIES, INCOME, SHOPS
 from core import review
 
@@ -199,6 +201,7 @@ def transcribe(audio: bytes, mode: str | None = None) -> str:
     )
     _note("hear", started, seconds * config.PRICES["hear_second"],
           f"Saaras v4, {seconds:.1f} seconds")
+    lang.heard(getattr(resp, "language_code", None))
     return resp.transcript
 
 
@@ -378,12 +381,34 @@ def word_answer(item: str, facts: list[dict]) -> str:
         return ""
 
 
+def localise(text: str) -> str:
+    """The app's Tamil sentences in the family's language. Each one is translated once a visit."""
+    code = lang.current()
+    if code == "ta" or not text.strip():
+        return text
+    done = st.session_state.setdefault("translated", {})
+    if (code, text) not in done:
+        parts, part = [], ""
+        for sentence in re.split(r"(?<=[.?!])\s+", text):        # one call takes 1000 letters
+            if part and len(part) + len(sentence) > 900:
+                parts.append(part)
+                part = ""
+            part = f"{part} {sentence}".strip()
+        done[code, text] = " ".join(client().text.translate(
+            input=p, source_language_code="ta-IN", target_language_code=f"{code}-IN",
+            model="mayura:v1", request_options={"max_retries": 2, "timeout_in_seconds": 20},
+        ).translated_text for p in [*parts, part])
+    return done[code, text]
+
+
 def speak(text: str, codec: str = "mp3") -> bytes:
-    """Tamil text to sound."""
+    """Text to sound, in the family's language."""
+    code = lang.current()
+    text = localise(text)
     started = time.monotonic()
     resp = client().text_to_speech.convert(
-        text=text, language_code="ta-IN", model=config.TTS_MODEL,
-        speaker=config.TTS_VOICE, output_audio_codec=codec,
+        text=text, language_code=f"{code}-IN", model=config.TTS_MODEL,
+        speaker=lang.VOICES.get(code, config.TTS_VOICE), output_audio_codec=codec,
         request_options={"max_retries": 2, "timeout_in_seconds": 25},
     )
     _note("speak", started, len(text) * config.PRICES["speak_letter"],

@@ -44,7 +44,7 @@ DELIVERY = ("Food delivery", "Quick commerce")
 
 # Sarvam settings. Run check_tamil.py, then keep the better speech mode.
 STT_MODE = "translate"           # "translate" (English text) or "codemix"
-STT_LANGUAGE = "ta-IN"
+STT_LANGUAGE = "unknown"        # Sarvam finds the language
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = "gokul_ta_narration"
 CALL_LIMIT = 60                  # Sarvam calls for each visit, to protect the credit

@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 import config
-from core import sarvam
+from core import sarvam, lang
 from ui import signals
 from ui.common import Book, sarvam_call
 from ui.parts import COIN
@@ -175,7 +175,7 @@ export default function ({data, parentElement, setTriggerValue}) {
 
 def clip(script: str, book: Book | None = None) -> bytes | None:
     """The sound of one text. It is paid for once in a visit."""
-    name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{script}".encode()).hexdigest()
+    name = hashlib.sha256(f"{config.TTS_MODEL}{config.TTS_VOICE}{script}{'' if lang.current() == 'ta' else lang.current()}".encode()).hexdigest()
     ready = DEMO_AUDIO / f"{name[:24]}.mp3"
     if name not in state:
         sound = ready.read_bytes() if ready.exists() else sarvam_call(sarvam.speak, script, book=book)
@@ -218,7 +218,7 @@ def listen(label: str, lines: list[dict], key: str, book: Book) -> None:
 def draw(lines: list[dict], now: dict, start: bool) -> None:
     def row(line: dict, sound: bytes | None) -> dict:
         icon, card = CARDS.get(line["card"], ("", ""))
-        return {"ta": line["ta"], "en": line["en"], "icon": icon, "key": card, "sound": sound and
+        return {"ta": sarvam.localise(line["ta"]) if sound else line["ta"], "en": line["en"], "icon": icon, "key": card, "sound": sound and
                 f"data:audio/mpeg;base64,{base64.b64encode(sound).decode()}"}
     # made here and not at import, because a component belongs to the server that runs now
     player = st.components.v2.component("review_player", html=HTML, css=CSS, js=JS)

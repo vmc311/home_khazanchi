@@ -5,7 +5,7 @@ import hashlib
 import pandas as pd
 import streamlit as st
 
-from core import kpi, ledger, question, sarvam
+from core import lang, kpi, ledger, question, sarvam
 from core.ledger import rupees
 from ui.common import Book, just_spoken, sarvam_call
 
@@ -23,8 +23,11 @@ def ask_box(book: Book, key: str) -> str:
             if heard := sarvam_call(sarvam.transcribe, data, book=book):
                 st.session_state[f"{key}-mark"] = mark
                 st.session_state[f"{key}-text"] = heard
-    return st.text_input("Or type it", key=f"{key}-text",
+    text = st.text_input("Or type it", key=f"{key}-text",
                          placeholder="How much did we spend on food in October?").strip()
+    if text and not audio:
+        lang.typed(text)
+    return text
 
 
 def fill(found: dict) -> None:

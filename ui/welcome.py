@@ -103,9 +103,9 @@ def example() -> str:
 
 
 VALUE = (("📝", "Plan", "Income, budgets, bills and your goal"),
-         ("🎙️", "Talk", "Say or type spends in Tamil or English, or add a bill or UPI screenshot"),
+         ("🎙️", "Talk", "Say or type spends in Hindi, Tamil or English, or add a bill or UPI screenshot"),
          ("📊", "Track", "Cash flow, and budget against actual spending"),
-         ("🌱", "Improve", "A Sunday review in Tamil, one step to take, and deals to check"))
+         ("🌱", "Improve", "A Sunday review in your language, one step to take, and deals to check"))
 
 
 LANDING_CSS = """<style>
@@ -124,7 +124,7 @@ def start(book: Book) -> None:
     """The first screen: what the family gets, and two ways in."""
     st.html(LANDING_CSS)
     st.html(f'<h2 class="hero">Your income, with a khazanchi {parts.COIN} watching over it.</h2>'
-            "<p>A money companion for salaried families. Just say what you spent, in Tamil or English.</p>")
+            "<p>Money companion for individuals and families. Just say what you spent in Hindi, Tamil or English. More regional languages coming soon.</p>")
     st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
     if st.button("Try the demo", type="primary", width="stretch"):
         state.view = DEMO

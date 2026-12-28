@@ -5,7 +5,7 @@ from datetime import date
 import streamlit as st
 
 import config
-from core import db, demo, ledger, review, sarvam
+from core import lang, db, demo, ledger, review, sarvam
 from ui import ask, history, insight, parts, signals
 from ui.common import Book, entry_fields, go, just_spoken, place, plain, sarvam_call
 
@@ -274,6 +274,7 @@ def talk(book: Book) -> None:
 def tell(book: Book, audio, typed: str, context: dict, who: str) -> None:
     """Read one recording or one typed line, then open the check screen."""
     heard, source = typed, "text"
+    lang.typed(typed)
     if audio:
         data, source = audio.getvalue(), "voice"
         key = hashlib.sha256(data).hexdigest()          # one recording is paid for once

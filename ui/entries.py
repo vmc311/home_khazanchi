@@ -5,7 +5,7 @@ from itertools import groupby
 import streamlit as st
 
 import config
-from core import daily, db, ledger, review, speech
+from core import daily, db, ledger, review, speech, lang
 from ui import parts
 from ui.common import Book, entry_fields, go, pair, place, plain
 from ui.log import blank
@@ -104,7 +104,7 @@ def just_saved(book: Book) -> None:
                 st.write(done["fact"])
             spent = [r for r in done["rows"] if r["kind"] == "expense"]
             if spent:
-                voice_button("Hear it in Tamil", speech.saved_script(spent), "hear_saved", book)
+                voice_button(f"Hear it in {lang.name()}", speech.saved_script(spent), "hear_saved", book)
             if len(new) and st.button("Undo this save", icon=":material/undo:"):
                 for i in done["ids"]:
                     db.soft_delete(i, book.path)
@@ -165,7 +165,7 @@ def ticket(book: Book) -> None:
             return
         st.html(f'<div class="weekline">{parts.escape(text)}</div>')
         with st.container(key="weekvoice", horizontal=True, vertical_alignment="center"):
-            voice_button("Hear it in Tamil", tamil, "hear_evening", book)
+            voice_button(f"Hear it in {lang.name()}", tamil, "hear_evening", book)
             st.html(f'<div class="weekline"><small>{days} of 7 days</small></div>')
 
 

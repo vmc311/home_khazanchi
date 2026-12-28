@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from core import db, ledger, review, speech
+from core import db, ledger, review, speech, lang
 from core import facts as told
 from ui import draw_review, parts, player, question
 from ui.common import Book, go, plain
@@ -82,7 +82,7 @@ def this_week(book: Book) -> None:
     with st.container(key="pane-hero"):
         st.html(draw_review.hero(facts, f"{week:%d %b} to {week + timedelta(days=6):%d %b}"))
         if not running:
-            player.listen("Listen in Tamil", lines, "hear_review", book)
+            player.listen(f"Listen in {lang.name()}", lines, "hear_review", book)
     with st.container(key="pane-win"):
         st.html(draw_review.win(facts["win"]))
     if choices and not running:
