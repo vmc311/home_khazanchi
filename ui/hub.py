@@ -5,7 +5,8 @@ import streamlit as st
 
 from core import db, ledger, plan
 from core.ledger import rupees
-from ui import dash, entries
+from core import question
+from ui import dash, entries, khazanchi
 from ui import review as weekly
 from ui.common import Book, go
 
@@ -75,6 +76,15 @@ def track(book: Book) -> None:
     view = st.segmented_control("Track view", ["Insights", "Entries"], default="Insights",
                                 key="track-view", label_visibility="collapsed") or "Insights"
     if view == "Insights":
+        with st.expander("Ask about your spending", expanded=True):
+            if q := khazanchi.ask_box(book, "track"):
+                found = question.read(q)
+                if found["kind"] == "spend":
+                    khazanchi.answer(book, found)
+                elif st.button("Open this in Ask Khazanchi", type="primary", width="stretch"):
+                    st.session_state["khz-text"] = q
+                    st.session_state.pop("khz-done", None)
+                    go("Ask")
         dash.insights(book)
     else:
         entries.screen(book)

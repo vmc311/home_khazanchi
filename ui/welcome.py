@@ -115,13 +115,15 @@ LANDING_CSS = """<style>
 </style>"""
 GAINS = [("No more month-end mystery", "See where your salary went, without typing into a spreadsheet."),
          ("Spend with confidence", "Know how you stand against your budget before the month runs out."),
-         ("Keep more of what you earn", "Get clear next steps from your own spending.")]
+         ("Keep more of what you earn", "Get clear next steps from your own spending."),
+         ("Coming soon", "Khazanchi for small businesses, and a net worth and investment tracker "
+          "for individuals and families.")]
 
 
 def start(book: Book) -> None:
     """The first screen: what the family gets, and two ways in."""
     st.html(LANDING_CSS)
-    st.html(f'<h2 class="hero">Your salary, with a khazanchi {parts.COIN} watching over it.</h2>'
+    st.html(f'<h2 class="hero">Your income, with a khazanchi {parts.COIN} watching over it.</h2>'
             "<p>A money companion for salaried families. Just say what you spent, in Tamil or English.</p>")
     st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
     if st.button("Try the demo", type="primary", width="stretch"):
@@ -130,7 +132,6 @@ def start(book: Book) -> None:
     if st.button("Start our book", type="tertiary", width="stretch"):
         state[name_of(book, "started")] = True
         st.rerun()
-    st.caption("Coming soon: net worth, investments and Khazanchi for small businesses.")
 
 
 def first(book: Book) -> None:

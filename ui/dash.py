@@ -1,6 +1,6 @@
 """Numbers and screens for Home, Track and Improve. Python does all the sums."""
 import calendar
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -56,7 +56,10 @@ def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
     for m in deals.waiting(book):
         if m.yearly:
             out.append((m.headline, "A checked deal. Confirm the price before you pay.", m.yearly / 12))
-    return sorted(out, key=lambda x: -x[2])
+    chosen = (book.profile or {}).get("actions", {})
+    hidden = {t for t, a in chosen.items()
+              if a["state"] == "ignore" or (a["state"] == "later" and a["until"] > book.today.isoformat())}
+    return sorted((x for x in out if x[0] not in hidden), key=lambda x: -x[2])
 
 
 def home(book: Book) -> None:
@@ -140,8 +143,46 @@ def actions(book: Book) -> None:
     found = ideas(book, stats(book))
     if not found:
         st.info("Nothing stands out yet. More entries will sharpen this.")
-    for title, why, value in found[:4]:
+    chosen = (book.profile or {}).get("actions", {})
+    for i, (title, why, value) in enumerate(found[:4]):
         with st.container(border=True):
             st.markdown(f"**{title}**")
             st.write(why)
             st.caption(f"Could keep about {rupees(round(value))} a month. An estimate, not money saved yet.")
+            if chosen.get(title, {}).get("state") == "follow":
+                st.success("You chose to follow this.")
+                for n_, step in enumerate(steps(title, value), 1):
+                    st.checkbox(step, key=f"step-{i}-{n_}-{title}")
+                if st.button("Stop following", key=f"stop-{i}"):
+                    mark(book, title, None)
+                continue
+            for col, (label, state) in zip(st.columns(3), (("Follow", "follow"), ("Not now", "later"),
+                                                           ("Ignore", "ignore"))):
+                if col.button(label, key=f"{state}-{i}", width="stretch",
+                              type="primary" if state == "follow" else "secondary"):
+                    mark(book, title, state)
+    if any(a["state"] != "follow" for a in chosen.values()) and st.button("Show hidden suggestions"):
+        book.save_profile(actions={t: a for t, a in chosen.items() if a["state"] == "follow"})
+        st.rerun()
+
+
+def mark(book: Book, title: str, state: str | None) -> None:
+    chosen = dict((book.profile or {}).get("actions", {}))
+    if state:
+        chosen[title] = {"state": state, "until": (book.today + timedelta(days=7)).isoformat()}
+    else:
+        chosen.pop(title, None)
+    book.save_profile(actions=chosen)
+    st.rerun()
+
+
+def steps(title: str, value: float) -> list[str]:
+    if title.startswith("Bring "):
+        name = title[6:].removesuffix(" back to usual")
+        return [f"Agree a limit for {name} this month, about {rupees(round(value))} less than now.",
+                f"Set it as the {name} budget in Plan.",
+                "Before the next spend there, check what is left in Track.",
+                "Look again next Sunday."]
+    return ["Open the deal under See deals and confirm today's price.",
+            "Check the date your current plan renews.",
+            "Switch at renewal, then stop the old payment."]
