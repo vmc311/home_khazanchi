@@ -272,7 +272,7 @@ def save(book: Book, talk: home.HomeTalk) -> None:
     clear(book)
     hello = f"Welcome, {plain(changes['space'])}." if talk.members else "Your book is ready."
     state.flash = f"{hello} Now say your first expense."
-    go("Log")
+    go("Plan")
 
 
 def clear(book: Book) -> None:

@@ -230,22 +230,23 @@ def talk(book: Book) -> None:
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")
-    st.html(PROMISE)
     who = book.members[0]
     if len(book.members) > 1:
         who = st.segmented_control("Who is speaking?", book.members, default=who,
                                    format_func=plain, key=f"who{'|'.join(book.members)}") or who
-    audio = st.audio_input("Tap the coin and say what you spent", sample_rate=16000,
-                           key=f"audio{form}")
+    voice = st.container(border=True)
+    voice.subheader("Voice")
+    audio = voice.audio_input("Voice", sample_rate=16000, key=f"audio{form}",
+                              label_visibility="collapsed")
     spoken = just_spoken(audio, "talk")
     prompts = st.container(key="prompts")   # always here, so nothing below it moves
-    with prompts:
-        examples(book, audio)
-    typed = st.text_input("Or type it", placeholder="shoes 1999, vaangalama?",
-                          key=f"typed{form}")
+    text = st.container(border=True)
+    text.subheader("Text")
+    typed = text.text_input("Text", placeholder="Type here", key=f"typed{form}",
+                            label_visibility="collapsed")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
                "accounts": [a["name"] for a in book.accounts], "members": book.members}
-    if st.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
+    if text.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
         with prompts:                       # the wait shows under the coin, where the eye is
             tell(book, audio if spoken or not typed.strip() else None, typed.strip(), context, who)
     history.button(book, who)
