@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from core import db, ledger, review
+from core import db, kpi, ledger, review
 from core.ledger import rupees
 from ui import deals
 from ui.common import Book, go
@@ -35,15 +35,14 @@ def stats(book: Book) -> dict:
             "used": float(sum(cats.get(k, 0) for k in budgets))}
 
 
-def pace_chart(s: dict) -> None:
-    def running(month):
-        rows = s["e"][(s["e"].month == month) & s["e"].category.isin(s["budgets"])]
-        return rows.groupby("day").amount.sum().reindex(range(1, s["days"] + 1), fill_value=0).cumsum()
-    data = {"This month": running(s["month"]).where(lambda x: x.index <= s["day"])}
-    if s["past"]:
-        data["Last month"] = running(s["past"][0])
-    data["Budget pace"] = [s["limit"] * d / s["days"] for d in range(1, s["days"] + 1)]
-    st.line_chart(pd.DataFrame(data, index=range(1, s["days"] + 1)), x_label="Day of month", y_label="₹")
+def week_chart(s: dict) -> None:
+    rows = s["now"][s["now"].category.isin(s["budgets"])]
+    spent = rows.groupby((rows.day - 1) // 7).amount.sum()
+    names = ["1-7", "8-14", "15-21", "22-28", "29+"][: (s["days"] - 1) // 7 + 1]
+    st.bar_chart(pd.DataFrame(
+        {"Spent": [float(spent.get(i, 0)) for i in range(len(names))],
+         "Allowance": [s["limit"] * min(7, s["days"] - 7 * i) / s["days"] for i in range(len(names))]},
+        index=names), stack=False)
 
 
 def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
@@ -67,21 +66,26 @@ def home(book: Book) -> None:
         if st.button("Add a spend", type="primary", width="stretch"):
             go("Log")
         return
-    st.subheader(f"{book.today:%B} at a glance")
+    n = kpi.numbers(book)
+    pct = lambda v: "-" if v is None else f"{100 * v:.0f}%"
+    st.metric("Safe to spend a day until salary", rupees(round(n["per_day"])),
+              None if n["left"] >= 0 else f"over by {rupees(round(-n['left']))}", delta_color="inverse")
     a, b = st.columns(2)
-    a.metric("Spent", rupees(round(s["total"])))
-    b.metric("Income left", rupees(round(s["income"] - s["total"])) if s["income"] else "Add income")
+    a.metric("Savings rate, 12 months", pct(n["saving"]))
+    b.metric("Committed share", pct(n["committed"]))
     a, b = st.columns(2)
-    a.metric("Budget used", f"{100 * s['used'] / s['limit']:.0f}%" if s["limit"] else "Not set")
-    b.metric("Not yet spent", f"{100 * (1 - s['total'] / s['income']):.0f}%" if s["income"] else "-")
+    a.metric("Emergency cover", "-" if n["cover"] is None else f"{n['cover']:.1f} months")
+    b.metric("Keep aside for big months", f"{rupees(round(n['aside'], -2))}/mo")
+    if st.button("Ask Khazanchi: can we buy it?", type="primary", width="stretch"):
+        go("Ask")
+    st.markdown("**The year: money in and out**")
+    st.line_chart(pd.DataFrame({"In": n["in"], "Out": n["out"]}))
+    if n["big"]:
+        names = ", ".join(calendar.month_name[int(m[5:])] for m in n["big"])
+        st.caption(f"Heavy months last year: {names}.")
     if s["limit"]:
-        st.markdown("**Spend against budget**")
-        pace_chart(s)
-        gap = s["limit"] - s["used"]
-        st.caption(f"Budgeted categories: {rupees(round(abs(gap)))} {'left' if gap >= 0 else 'over'}, "
-                   f"with {s['days'] - s['day']} days to go.")
-    elif st.button("Set a budget", width="stretch"):
-        go("Plan")
+        st.markdown("**This month, week by week**")
+        week_chart(s)
     if found := ideas(book, s):
         title, why, value = found[0]
         with st.container(border=True):
@@ -126,6 +130,13 @@ def insights(book: Book) -> None:
 
 def actions(book: Book) -> None:
     st.subheader("What could be better")
+    n = kpi.numbers(book)
+    if n["aside"]:
+        with st.container(border=True):
+            st.markdown(f"**Keep {rupees(round(n['aside'], -2))} aside each month**")
+            st.write("It spreads last year's heavy months over twelve: " + ", ".join(
+                f"{calendar.month_abbr[int(m[5:])]} +{rupees(round(v))}" for m, v in n["big"].items()))
+            st.caption("Check: the amount set aside each month.")
     found = ideas(book, stats(book))
     if not found:
         st.info("Nothing stands out yet. More entries will sharpen this.")

@@ -9,7 +9,7 @@ LEDGER = "Home"                  # this app keeps home expenses only
 
 CATEGORIES = [
     "Groceries", "Restaurants", "Transport", "Fuel", "Baby", "Rent", "EMI",
-    "Utilities", "Shopping", "Health", "Entertainment", "Travel", "Education",
+    "Utilities", "Shopping", "Health", "Entertainment", "Travel", "Education", "Family",
     "Other",                     # keep "Other" in the list
 ]
 
@@ -20,7 +20,7 @@ ACCOUNT_KINDS = {"bank": "Bank account", "card": "Credit card", "upi": "UPI or w
 ICONS = {
     "Groceries": "🧺", "Restaurants": "🍛", "Transport": "🛺", "Fuel": "⛽", "Baby": "🍼",
     "Rent": "🏠", "EMI": "🏦", "Utilities": "💡", "Shopping": "🛍️", "Health": "💊",
-    "Entertainment": "🎬", "Travel": "🧳", "Education": "🎒", "Salary": "💰", "Business": "🏪",
+    "Entertainment": "🎬", "Travel": "🧳", "Family": "👪", "Education": "🎒", "Salary": "💰", "Business": "🏪",
     "Interest": "🪙", "Refund": "↩️", "Gift received": "🎁",
     "bank": "🏦", "card": "💳", "upi": "📱", "cash": "💵", "invest": "🌱", "transfer": "🔁",
 }

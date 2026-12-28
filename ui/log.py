@@ -227,6 +227,8 @@ def screen(book: Book) -> None:
 
 def talk(book: Book) -> None:
     form = state.setdefault("form", 0)
+    if st.button("Ask Khazanchi: can we buy it?", width="stretch"):
+        go("Ask")
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
         st.info("Welcome back. Tell me what you remember. A rough amount is okay.")

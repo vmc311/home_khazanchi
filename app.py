@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
+from ui import khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
 from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
@@ -84,7 +84,7 @@ else:
     st.empty()                          # the same number of parts above the page, demo or not
 
 SCREENS = {"Home": hub.HOME, "Plan": hub.PLAN, "Log": log, "Entries": hub.TRACK,
-           "Review": hub.IMPROVE, "Goal": goal, "Deals": deals,
+           "Review": hub.IMPROVE, "Ask": khazanchi, "Goal": goal, "Deals": deals,
            "More": more, "Live": live}
 now_open = "Live" if state.get("live") and is_demo else page
 with place(SCREENS, now_open, "screen"):

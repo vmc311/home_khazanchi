@@ -12,7 +12,7 @@ FAMILY = {
     "space": "Asha and Rahul", "members": ["Asha", "Rahul"], "cut": 15,
     "goal": {"name": "School fund", "target": 60000, "saved": 12000, "months": 24},
     "moment": "After the baby sleeps",
-    "budgets": {"Restaurants": 8000, "Groceries": 6000, "Shopping": 4000, "Transport": 3000},
+    "budgets": {"Restaurants": 8000, "Groceries": 6000, "Shopping": 10000, "Transport": 5000},
 }
 # sentences that a visitor can tap on the Talk page
 SAY = ("auto ku 80, Swiggy la 450", "headphones 4000 rupees, vaangalama?",
@@ -53,7 +53,7 @@ EVERY_WEEK = [(0, 60, Q, "Milk", "Asha"), (2, 250, Q, "Vegetables", "Asha"),
 
 # ---- the months before these weeks, for the Explore page ----
 
-MONTHS = 6                      # full months before the month of today
+MONTHS = 12                     # full months before the month of today
 DEEPAVALI = (date(2025, 10, 20), date(2026, 11, 8), date(2027, 10, 29), date(2028, 10, 17))
 # days before the festival, amount, category, shop, member
 FESTIVAL = [(7, 6400, "Shopping", "Chittu Textiles", "Asha"),
@@ -94,26 +94,26 @@ def first_day(today: date) -> date:
     return date.fromisoformat(ledger.shift(f"{today:%Y-%m}", -MONTHS) + "-01")
 
 
+def year_rows(today: date) -> list[dict]:
+    """One anonymised, altered year, moved so that it ends yesterday."""
+    import csv
+    recent, out = first_week(today), []
+    with open(Path(__file__).with_name("demo_year.csv")) as f:
+        for r in csv.DictReader(f):
+            month, day = int(r["month"]), min(int(r["day"]), 28)
+            year = today.year if (month, day) < (today.month, today.day) else today.year - 1
+            when = date(year, month, day)
+            # the five recent weeks bring their own small daily spends
+            if when >= recent and r["category"] in ("Restaurants", "Groceries", "Transport"):
+                continue
+            out.append((when, int(r["amount"]), r["category"], r["merchant"],
+                        "Rahul" if r["category"] in ("Fuel", "EMI", "Salary") else "Asha"))
+    return out
+
+
 def earlier(today: date) -> list[dict]:
-    """Expenses by hand before the five weeks. The seed is fixed, so each build is the same."""
-    start, end = first_day(today), first_week(today)
-    out, first, i = [], start, 0
-    while first < end:
-        rng = random.Random(i)
-        times = [*EACH_MONTH, (SWIGGY[min(i, 5)], 220 + 20 * i, 260 + 20 * i, F, "Swiggy", "Rahul")]
-        for count, low, high, category, shop, member in times:
-            for k in range(count):
-                day = int((k + rng.uniform(.2, .8)) * 28 / count)
-                out.append((first + timedelta(days=day), rng.randrange(low, high, 5), category,
-                            shop, member))
-        out += [(first + timedelta(days=day - 1), *rest) for n, day, *rest in ONCE if n == i]
-        first, i = (first + timedelta(days=32)).replace(day=1), i + 1
-    for n in range((end - start).days):
-        day = start + timedelta(days=n)
-        out += [(day, *rest) for weekday, *rest in EVERY_WEEK if weekday == day.weekday()]
-    out += [(feast - timedelta(days=before), *rest) for feast in DEEPAVALI
-            if start + timedelta(days=9) <= feast < end for before, *rest in FESTIVAL]
-    return as_rows(x for x in out if x[0] < end)
+    end = first_week(today)
+    return as_rows(x for x in year_rows(today) if x[0] < end and x[2] != "Salary")
 
 
 def earlier_moves(today: date, spent: list[dict], bank: int, card: int, cash: int) -> list[dict]:
@@ -199,23 +199,21 @@ def _make(path: str, today: date) -> None:
     past, entries = ([{**r, "account_id": paid_from.get(r["merchant"], bank)} for r in found]
                      for found in (earlier(today), rows(today)))
     # the past goes in first: the account that a person used last is the one with the highest id
-    db.add(past + earlier_moves(today, past, bank, card, cash) + entries, "sample", "Asha", path)
+    found = year_rows(today)
+    pay = [{**r, "kind": "income", "account_id": bank} for r in as_rows(x for x in found if x[2] == "Salary")]
+    late = [{**r, "account_id": bank} for r in as_rows(
+        x for x in found if x[0] >= first_week(today) and x[2] != "Salary")]
+    db.add(past + late + pay + entries, "sample", "Asha", path)
     monday = review.review_week(today)
     old, new = first_day(today).isoformat(), first_week(today).isoformat()
-    for day, entry in ((1, {"kind": "income", "amount": 85000, "category": "Salary",
-                            "merchant": "Salary", "member": "Rahul", "account_id": bank}),
-                       (2, {"kind": "expense", "amount": 22000, "category": "Rent",
-                            "merchant": "House rent", "member": "Asha", "account_id": bank}),
-                       (5, {"kind": "expense", "amount": 6500, "category": "EMI",
-                            "merchant": "Scooter EMI", "member": "Rahul", "account_id": bank}),
-                       (10, {"kind": "expense", "amount": 799, "category": "Utilities",
+    for day, entry in ((10, {"kind": "expense", "amount": 799, "category": "Utilities",
                              "merchant": "Internet", "member": "Asha", "account_id": bank}),
                        (12, {"kind": "expense", "amount": 349, "category": "Utilities",
                              "merchant": "Jio recharge", "member": "Rahul", "account_id": bank}),
                        (15, {"kind": "expense", "amount": 149, "category": "Entertainment",
                              "merchant": "JioHotstar", "member": "Asha", "account_id": bank})):
         db.save_recurring({"freq": "monthly", "day": day, "active": True,
-                           "start": new if entry["kind"] == "income" else old,
+                           "start": old,
                            "entry": entry}, path)
     db.run_recurring(today, path, look_back=(today - first_day(today)).days)
     db.add([{"kind": "transfer", "amount": 2000, "spent_on": monday.isoformat(),
@@ -223,14 +221,17 @@ def _make(path: str, today: date) -> None:
              "note": "Cash from ATM"}], "sample", "Asha", path)
     for weeks, amount in ((4, 500), (2, 500), (1, 1000)):
         db.add_goal_move(amount, monday - timedelta(weeks=weeks), "Asha", path)
-    if MONTHS:
-        balance(path, today, bank)
+    held = ledger.balances(db.load_entries(path), db.accounts(path))
+    for acc in db.accounts(path):               # today's money in hand is made up
+        want = {bank: 140000, card: -6000, cash: 3000}[acc["id"]]
+        db.save_account({**acc, "opening": acc["opening"] + want - held[acc["id"]]}, path)
     # the step that the family chose one week before the review
     before = monday - timedelta(weeks=1)
     df = db.load(path)
     df = df[df.spent_on >= first_week(today).isoformat()]
     facts = review.facts(df, before, FAMILY)
-    facts["step"] = next(s for s in review.steps(facts) if s["group"] == "Shopping")
+    found = review.steps(facts)
+    facts["step"] = next((s for s in found if s["group"] == "Shopping"), found[0] if found else None)
     db.save_review(before, facts, "", path)
     for kind, name, holder, low, high, monthly, days in HOLDINGS:
         db.save_holding({"kind": kind, "name": name, "holder": holder, "low": low, "high": high,
