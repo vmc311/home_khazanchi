@@ -50,7 +50,8 @@ def screen(book: Book) -> None:
     q = ask_box(book, "khz")
     if q and st.session_state.get("khz-done") != q:
         st.session_state["khz-done"] = q
-        st.session_state["khz-form"] = question.read(q)["kind"] == "cut" or explore.BUYING.search(q)
+        st.session_state["khz-form"] = (question.read(q)["kind"] == "cut"
+                                        or explore.read(book, "khz", q)["status"] == "buy")
         if st.session_state["khz-form"]:
             fill(book, q)
     if q and not st.session_state.get("khz-form") and explore.reply(book, "khz", q) != "other":

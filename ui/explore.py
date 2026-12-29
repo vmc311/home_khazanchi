@@ -57,6 +57,10 @@ def read(book: Book, key: str, text: str) -> dict:
         now["status"] = asked.status if asked else "down"
         if asked:
             now.update(why=asked.why, query=asked.query, notes=asked.notes)
+        if now["status"] == "other" and re.search(r"\d", text):      # "we can take a phone of 40000"
+            thought = sarvam_call(sarvam.parse_expenses, text, book.today, book=book)
+            if thought and thought.intent == "ask" and re.search(r"[^\W\d_]", thought.item):
+                now["status"] = "buy"
     return keep(name, now)
 
 
