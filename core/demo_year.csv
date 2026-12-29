@@ -1,0 +1,929 @@
+month,day,amount,category,merchant
+10,30,190190,Family,Sent to parents
+1,31,140440,Salary,Salary
+6,30,150380,Salary,Salary
+4,29,134410,Salary,Salary
+8,29,143590,Salary,Salary
+11,29,139430,Salary,Salary
+3,29,129360,Salary,Salary
+12,29,137360,Salary,Salary
+9,29,124680,Salary,Salary
+2,28,127860,Salary,Salary
+7,29,121080,Salary,Salary
+10,29,117020,Salary,Salary
+5,31,120120,Salary,Salary
+9,28,104580,Family,Sent to parents
+12,18,36000,Family,Sent to parents
+11,5,33160,EMI,Loan EMI
+10,1,35120,EMI,Loan EMI
+9,5,36660,EMI,Loan EMI
+8,5,34870,EMI,Loan EMI
+12,5,33950,EMI,Loan EMI
+7,16,33480,Other,Other shop
+11,11,23410,Family,Sent to parents
+7,23,26250,Family,Sent to parents
+9,14,19410,Family,Sent to parents
+12,1,17290,Utilities,Household bill
+8,4,17230,Utilities,Household bill
+7,3,17710,Utilities,Household bill
+3,2,19010,Utilities,Household bill
+4,26,17200,Shopping,Gift shop
+2,1,18000,Utilities,Household bill
+6,1,17330,Other,Other shop
+3,2,13750,EMI,Loan EMI
+2,4,13550,EMI,Loan EMI
+11,1,12580,Utilities,Household bill
+10,1,12570,Utilities,Household bill
+9,4,12850,Utilities,Household bill
+6,1,13740,Utilities,Household bill
+5,1,13260,Utilities,Household bill
+4,1,13050,Utilities,Household bill
+1,2,13520,EMI,Loan EMI
+1,2,12910,Utilities,Household bill
+4,1,11190,EMI,Loan EMI
+12,27,10930,Other,Other shop
+9,8,10280,Other,Home need
+10,8,7950,Travel,Trip
+10,2,7650,Shopping,Clothes shop
+3,26,7530,Health,Medical store
+10,2,6950,Shopping,Gift shop
+4,14,6610,Shopping,Gift shop
+9,20,5820,Other,Other shop
+7,20,6300,Other,Home need
+6,30,5500,Health,Medical store
+1,2,4950,Utilities,Household bill
+9,11,5180,Other,Home need
+1,23,4760,Other,Other shop
+11,1,4790,Utilities,Household bill
+10,1,4490,Utilities,Household bill
+6,1,4910,Utilities,Household bill
+5,1,4980,Utilities,Household bill
+4,1,4850,Utilities,Household bill
+9,4,4740,Utilities,Household bill
+9,26,4270,Other,Other shop
+4,25,4210,Health,Medical store
+8,2,3480,Other,Home need
+11,30,3310,Travel,Trip
+11,29,2880,Travel,Trip
+9,15,3040,Other,Other shop
+9,28,2990,Shopping,Clothes shop
+10,13,2690,Transport,Ride
+1,21,2710,Shopping,Gift shop
+1,13,2440,Other,Other shop
+10,7,2570,Transport,Ride
+8,5,2550,Other,Home need
+10,26,2570,Restaurants,Eating place
+12,22,2510,Shopping,Gift shop
+2,4,2330,Utilities,Household bill
+10,22,2340,Shopping,Gift shop
+11,22,2390,Shopping,Gift shop
+7,20,2150,Other,Home need
+11,30,2220,Travel,Trip
+12,27,2100,Shopping,Gift shop
+4,14,2080,Other,Home need
+2,5,2060,Shopping,Clothes shop
+12,3,2230,Transport,Ride
+8,14,2020,Restaurants,Eating place
+6,15,1990,Shopping,Clothes shop
+11,17,2020,Other,Home need
+11,17,2100,Transport,Ride
+9,20,1880,Utilities,Household bill
+10,12,1980,Other,Home need
+9,3,1910,Restaurants,Eating place
+5,11,1990,Restaurants,Eating place
+10,11,1960,Other,Other shop
+9,28,1950,Shopping,Clothes shop
+1,11,1780,Transport,Ride
+12,21,1780,Transport,Ride
+10,6,1760,Other,Other shop
+11,30,1840,Travel,Trip
+8,22,1860,Utilities,Household bill
+4,27,1650,Restaurants,Eating place
+6,11,1620,Transport,Ride
+1,9,1640,Travel,Trip
+1,11,1610,Shopping,Clothes shop
+8,18,1650,Shopping,Gift shop
+6,7,1670,Transport,Ride
+1,4,1600,Shopping,Clothes shop
+12,26,1490,Shopping,Gift shop
+9,11,1570,Restaurants,Eating place
+7,18,1520,Transport,Ride
+11,28,1510,Other,Home need
+4,19,1600,Other,Home need
+1,15,1540,Fuel,Fuel pump
+12,24,1440,Other,Other shop
+8,25,1420,Other,Other shop
+7,16,1430,Health,Medical store
+4,11,1310,Other,Other shop
+3,19,1480,Health,Medical store
+2,21,1450,Health,Medical store
+1,21,1470,Health,Medical store
+4,20,1410,Health,Medical store
+4,18,1330,Transport,Ride
+5,15,1330,Health,Medical store
+6,18,1270,Health,Medical store
+8,20,1370,Utilities,Household bill
+5,13,1240,Transport,Ride
+1,22,1240,Transport,Ride
+8,31,1250,Restaurants,Eating place
+8,24,1240,Utilities,Household bill
+8,19,1270,Shopping,Clothes shop
+6,21,1220,Restaurants,Eating place
+3,22,1210,Other,Other shop
+3,16,1240,Transport,Ride
+10,8,1220,Shopping,Gift shop
+10,30,1230,Groceries,Grocer
+3,1,1170,Transport,Ride
+1,3,1320,Other,Other shop
+5,17,1260,Other,Other shop
+3,19,1150,Shopping,Clothes shop
+12,1,1160,Travel,Trip
+11,23,1180,Shopping,Clothes shop
+12,11,1180,Other,Other shop
+5,14,1140,Shopping,Clothes shop
+4,26,1260,Other,Other shop
+12,27,1280,Other,Other shop
+12,31,1170,Groceries,Grocer
+12,13,1100,Other,Home need
+7,5,1040,Transport,Ride
+1,26,1010,Other,Home need
+12,31,1040,Other,Other shop
+9,20,1020,Restaurants,Eating place
+6,14,1090,Restaurants,Eating place
+9,29,970,Transport,Ride
+8,18,940,Fuel,Fuel pump
+8,13,1080,Fuel,Fuel pump
+4,3,1010,Restaurants,Eating place
+9,22,950,Restaurants,Eating place
+12,22,1010,Health,Medical store
+9,21,930,Other,Other shop
+4,1,980,Health,Medical store
+12,31,1030,Groceries,Grocer
+8,9,1020,Transport,Ride
+10,4,950,Shopping,Gift shop
+7,28,890,Groceries,Grocer
+2,9,900,Entertainment,Cinema
+2,6,870,Groceries,Grocer
+2,9,930,Restaurants,Eating place
+1,9,900,Utilities,Household bill
+5,24,920,Entertainment,Cinema
+3,12,860,Groceries,Grocer
+4,30,840,Other,Other shop
+7,30,890,Utilities,Household bill
+4,17,910,Health,Medical store
+3,29,890,Restaurants,Eating place
+10,2,860,Shopping,Clothes shop
+8,9,860,Shopping,Clothes shop
+2,19,850,Restaurants,Eating place
+9,10,770,Fuel,Fuel pump
+6,14,800,Groceries,Grocer
+6,3,780,Other,Home need
+5,4,750,Restaurants,Eating place
+4,11,750,Health,Medical store
+8,24,770,Restaurants,Eating place
+11,29,770,Travel,Trip
+8,28,800,Transport,Ride
+1,8,830,Groceries,Grocer
+10,6,770,Utilities,Household bill
+12,30,810,Shopping,Gift shop
+10,24,810,Restaurants,Eating place
+12,29,800,Shopping,Gift shop
+1,6,740,Utilities,Household bill
+6,21,710,Groceries,Grocer
+1,23,710,Entertainment,Cinema
+8,4,690,Other,Home need
+8,18,680,Groceries,Grocer
+12,1,720,Travel,Trip
+12,4,740,Shopping,Gift shop
+12,1,730,Travel,Trip
+3,8,700,Restaurants,Eating place
+2,21,710,Groceries,Grocer
+12,26,720,Shopping,Gift shop
+12,1,650,Travel,Trip
+8,31,700,Entertainment,Cinema
+9,20,710,Utilities,Household bill
+7,21,690,Utilities,Household bill
+12,27,680,Restaurants,Eating place
+4,6,650,Other,Home need
+12,21,620,Shopping,Gift shop
+11,19,680,Utilities,Household bill
+10,20,630,Utilities,Household bill
+8,22,680,Utilities,Household bill
+8,15,690,Other,Home need
+5,23,640,Utilities,Household bill
+5,17,640,Groceries,Grocer
+4,19,690,Utilities,Household bill
+3,31,670,Transport,Ride
+3,23,620,Utilities,Household bill
+2,21,620,Utilities,Household bill
+12,28,620,Restaurants,Eating place
+6,14,670,Entertainment,Cinema
+3,20,630,Groceries,Grocer
+12,31,570,Other,Other shop
+12,30,630,Other,Other shop
+10,22,640,Groceries,Grocer
+10,10,610,Other,Other shop
+10,4,590,Other,Other shop
+5,17,600,Other,Other shop
+5,13,570,Other,Other shop
+2,28,560,Other,Other shop
+2,20,640,Other,Other shop
+2,15,610,Other,Other shop
+1,17,600,Restaurants,Eating place
+10,18,620,Restaurants,Eating place
+10,1,570,Other,Home need
+12,27,600,Health,Medical store
+8,5,600,Groceries,Grocer
+6,21,540,Restaurants,Eating place
+4,12,540,Restaurants,Eating place
+11,22,540,Other,Home need
+10,8,530,Groceries,Grocer
+12,28,560,Transport,Ride
+4,3,530,Other,Home need
+1,15,530,Transport,Ride
+1,12,510,Other,Other shop
+5,15,560,Groceries,Grocer
+5,1,520,Restaurants,Eating place
+11,21,520,Shopping,Clothes shop
+10,26,530,Entertainment,Cinema
+8,14,540,Restaurants,Eating place
+1,27,500,Groceries,Grocer
+8,17,540,Fuel,Fuel pump
+5,31,510,Restaurants,Eating place
+6,27,510,Groceries,Grocer
+12,14,500,Transport,Ride
+11,8,470,Other,Other shop
+10,25,500,Restaurants,Eating place
+10,20,480,Fuel,Fuel pump
+10,5,470,Groceries,Grocer
+9,14,520,Other,Home need
+9,14,480,Fuel,Fuel pump
+9,7,500,Other,Other shop
+8,24,520,Other,Other shop
+8,13,500,Restaurants,Eating place
+8,12,490,Fuel,Fuel pump
+7,16,500,Fuel,Fuel pump
+7,2,500,Other,Other shop
+5,24,520,Restaurants,Eating place
+4,26,470,Fuel,Fuel pump
+4,13,500,Restaurants,Eating place
+3,26,480,Health,Medical store
+3,17,480,Restaurants,Eating place
+3,16,520,Other,Other shop
+3,8,500,Other,Other shop
+2,26,500,Fuel,Fuel pump
+8,9,510,Shopping,Clothes shop
+9,9,520,Other,Other shop
+8,24,490,Utilities,Household bill
+9,14,490,Groceries,Grocer
+4,15,480,Groceries,Grocer
+3,22,480,Other,Other shop
+3,8,490,Other,Other shop
+9,26,470,Groceries,Grocer
+6,19,480,Health,Medical store
+7,21,460,Groceries,Grocer
+9,14,490,Restaurants,Eating place
+12,2,470,Groceries,Grocer
+10,12,480,Restaurants,Eating place
+12,25,480,Other,Other shop
+12,6,430,Restaurants,Eating place
+8,4,450,Shopping,Gift shop
+5,25,480,Entertainment,Cinema
+5,18,470,Restaurants,Eating place
+4,9,430,Restaurants,Eating place
+4,1,430,Groceries,Grocer
+2,15,450,Restaurants,Eating place
+12,24,420,Other,Other shop
+11,2,430,Groceries,Grocer
+11,26,420,Groceries,Grocer
+12,21,450,Groceries,Grocer
+10,18,450,Other,Other shop
+9,20,450,Transport,Ride
+3,23,410,Restaurants,Eating place
+9,13,440,Shopping,Gift shop
+1,26,430,Other,Other shop
+7,5,400,Groceries,Grocer
+12,26,440,Transport,Ride
+12,21,450,Transport,Ride
+10,25,400,Other,Other shop
+7,23,450,Transport,Ride
+3,23,410,Entertainment,Cinema
+3,31,420,Other,Other shop
+6,28,440,Groceries,Grocer
+6,13,430,Entertainment,Cinema
+11,13,390,Fuel,Fuel pump
+11,8,410,Restaurants,Eating place
+6,20,410,Fuel,Fuel pump
+1,2,400,Restaurants,Eating place
+10,18,390,Restaurants,Eating place
+11,23,390,Restaurants,Eating place
+11,29,410,Travel,Trip
+10,26,370,Health,Medical store
+10,20,400,Other,Other shop
+10,5,400,Fuel,Fuel pump
+9,20,370,Other,Other shop
+8,13,390,Other,Other shop
+8,6,410,Transport,Ride
+6,21,400,Transport,Ride
+5,31,380,Fuel,Fuel pump
+5,28,430,Other,Home need
+5,17,420,Fuel,Fuel pump
+5,15,430,Other,Other shop
+4,5,380,Fuel,Fuel pump
+3,7,390,Groceries,Grocer
+2,19,370,Fuel,Fuel pump
+1,18,420,Restaurants,Eating place
+1,8,390,Fuel,Fuel pump
+1,6,380,Other,Other shop
+5,15,390,Other,Other shop
+12,23,420,Groceries,Grocer
+11,22,410,Groceries,Grocer
+10,31,380,Groceries,Grocer
+12,24,370,Restaurants,Eating place
+10,2,410,Restaurants,Eating place
+11,7,390,Groceries,Grocer
+10,27,390,Health,Medical store
+3,6,360,Restaurants,Eating place
+12,26,350,Groceries,Grocer
+7,4,380,Groceries,Grocer
+11,4,370,Entertainment,Cinema
+11,1,350,Groceries,Grocer
+8,2,390,Restaurants,Eating place
+7,5,380,Entertainment,Cinema
+11,29,380,Travel,Trip
+9,14,340,Restaurants,Eating place
+6,3,380,Restaurants,Eating place
+12,1,340,Other,Other shop
+9,26,380,Transport,Ride
+2,22,360,Transport,Ride
+1,11,350,Groceries,Grocer
+11,19,360,Groceries,Grocer
+12,31,370,Other,Other shop
+11,2,340,Restaurants,Eating place
+10,25,330,Entertainment,Cinema
+7,25,350,Other,Home need
+7,4,340,Other,Other shop
+7,4,330,Restaurants,Eating place
+5,22,330,Health,Medical store
+4,7,330,Transport,Ride
+10,11,330,Restaurants,Eating place
+2,6,340,Transport,Ride
+9,19,330,Transport,Ride
+2,19,350,Other,Other shop
+7,27,330,Restaurants,Eating place
+12,16,330,Groceries,Grocer
+10,31,320,Transport,Ride
+3,15,320,Groceries,Grocer
+2,14,310,Restaurants,Eating place
+1,27,320,Restaurants,Eating place
+10,29,310,Restaurants,Eating place
+11,13,340,Groceries,Grocer
+3,21,330,Groceries,Grocer
+1,8,310,Restaurants,Eating place
+12,29,320,Transport,Ride
+12,3,340,Entertainment,Cinema
+6,16,300,Transport,Ride
+3,1,330,Restaurants,Eating place
+2,24,310,Groceries,Grocer
+2,1,320,Restaurants,Eating place
+6,29,330,Restaurants,Eating place
+3,25,310,Groceries,Grocer
+11,22,310,Transport,Ride
+3,22,320,Transport,Ride
+2,8,330,Fuel,Fuel pump
+9,28,300,Entertainment,Cinema
+11,4,320,Groceries,Grocer
+1,9,310,Restaurants,Eating place
+12,27,310,Fuel,Fuel pump
+12,20,300,Fuel,Fuel pump
+12,18,290,Other,Other shop
+12,14,280,Transport,Ride
+12,10,280,Utilities,Household bill
+11,10,280,Utilities,Household bill
+11,8,310,Groceries,Grocer
+10,21,290,Transport,Ride
+10,10,290,Utilities,Household bill
+9,14,280,Other,Other shop
+9,12,310,Utilities,Household bill
+9,4,320,Utilities,Household bill
+7,31,310,Transport,Ride
+7,6,290,Utilities,Household bill
+7,2,290,Fuel,Fuel pump
+4,12,290,Restaurants,Eating place
+4,9,300,Utilities,Household bill
+4,4,290,Other,Other shop
+3,9,300,Utilities,Household bill
+2,23,290,Other,Other shop
+2,9,320,Transport,Ride
+2,2,320,Restaurants,Eating place
+1,27,300,Groceries,Grocer
+1,26,290,Other,Other shop
+1,18,320,Other,Other shop
+1,8,290,Utilities,Household bill
+9,11,290,Utilities,Household bill
+7,31,270,Groceries,Grocer
+9,25,290,Restaurants,Eating place
+8,9,290,Utilities,Household bill
+6,9,290,Utilities,Household bill
+5,9,280,Utilities,Household bill
+2,9,290,Utilities,Household bill
+12,22,270,Transport,Ride
+11,5,280,Restaurants,Eating place
+8,2,270,Restaurants,Eating place
+2,7,280,Other,Home need
+12,23,270,Restaurants,Eating place
+9,20,260,Utilities,Household bill
+5,25,270,Transport,Ride
+1,26,270,Restaurants,Eating place
+11,24,280,Entertainment,Cinema
+5,23,280,Restaurants,Eating place
+10,25,280,Transport,Ride
+10,3,280,Restaurants,Eating place
+6,8,280,Restaurants,Eating place
+5,27,280,Other,Other shop
+3,29,270,Entertainment,Cinema
+3,4,260,Groceries,Grocer
+9,22,290,Groceries,Grocer
+7,26,250,Groceries,Grocer
+11,9,270,Restaurants,Eating place
+11,16,270,Restaurants,Eating place
+10,26,250,Groceries,Grocer
+11,24,280,Utilities,Household bill
+7,24,280,Restaurants,Eating place
+9,10,270,Restaurants,Eating place
+10,8,270,Restaurants,Eating place
+12,6,270,Transport,Ride
+9,15,250,Restaurants,Eating place
+7,26,260,Restaurants,Eating place
+2,17,260,Restaurants,Eating place
+1,31,270,Transport,Ride
+1,25,270,Transport,Ride
+3,20,270,Restaurants,Eating place
+2,27,260,Restaurants,Eating place
+11,17,270,Restaurants,Eating place
+9,22,260,Groceries,Grocer
+9,20,260,Other,Other shop
+10,4,240,Transport,Ride
+11,7,230,Restaurants,Eating place
+11,28,240,Other,Other shop
+10,12,250,Groceries,Grocer
+10,6,240,Other,Other shop
+10,4,260,Other,Other shop
+9,24,250,Transport,Ride
+8,28,250,Other,Home need
+8,2,250,Transport,Ride
+7,27,260,Restaurants,Eating place
+6,25,250,Health,Medical store
+6,22,230,Restaurants,Eating place
+6,2,260,Restaurants,Eating place
+4,17,260,Groceries,Grocer
+4,12,250,Entertainment,Cinema
+4,6,250,Shopping,Gift shop
+3,23,260,Transport,Ride
+2,11,230,Transport,Ride
+2,10,260,Transport,Ride
+2,1,240,Groceries,Grocer
+1,11,240,Restaurants,Eating place
+5,26,240,Restaurants,Eating place
+10,20,250,Utilities,Household bill
+12,15,230,Groceries,Grocer
+5,22,250,Health,Medical store
+2,20,260,Restaurants,Eating place
+12,27,240,Groceries,Grocer
+9,17,240,Transport,Ride
+8,9,240,Transport,Ride
+8,4,250,Restaurants,Eating place
+6,22,250,Other,Other shop
+6,17,240,Transport,Ride
+6,8,240,Restaurants,Eating place
+4,7,230,Utilities,Household bill
+4,7,230,Other,Home need
+6,23,230,Restaurants,Eating place
+11,26,240,Restaurants,Eating place
+9,14,230,Groceries,Grocer
+3,19,240,Utilities,Household bill
+2,27,220,Restaurants,Eating place
+2,18,220,Restaurants,Eating place
+5,31,220,Groceries,Grocer
+8,3,240,Restaurants,Eating place
+1,16,240,Utilities,Household bill
+7,30,240,Transport,Ride
+7,28,220,Groceries,Grocer
+6,5,230,Transport,Ride
+5,20,230,Groceries,Grocer
+4,11,230,Transport,Ride
+3,30,220,Transport,Ride
+3,29,240,Transport,Ride
+2,10,220,Restaurants,Eating place
+6,27,240,Restaurants,Eating place
+5,26,240,Groceries,Grocer
+7,26,210,Entertainment,Cinema
+12,22,220,Restaurants,Eating place
+4,10,240,Restaurants,Eating place
+1,5,240,Restaurants,Eating place
+1,4,220,Restaurants,Eating place
+8,24,210,Other,Other shop
+11,15,210,Groceries,Grocer
+3,22,230,Groceries,Grocer
+10,14,210,Groceries,Grocer
+8,20,220,Other,Other shop
+8,8,210,Transport,Ride
+7,25,220,Transport,Ride
+7,6,230,Other,Other shop
+6,6,210,Transport,Ride
+4,10,230,Transport,Ride
+3,7,220,Transport,Ride
+9,30,230,Restaurants,Eating place
+9,27,220,Other,Other shop
+9,20,210,Restaurants,Eating place
+12,15,230,Restaurants,Eating place
+8,17,210,Entertainment,Cinema
+1,1,200,Restaurants,Eating place
+2,11,200,Groceries,Grocer
+12,25,210,Restaurants,Eating place
+12,2,210,Utilities,Household bill
+4,26,200,Entertainment,Cinema
+4,25,200,Restaurants,Eating place
+3,23,210,Other,Other shop
+3,3,200,Utilities,Household bill
+2,5,220,Transport,Ride
+9,28,190,Other,Other shop
+2,22,220,Groceries,Grocer
+1,6,220,Restaurants,Eating place
+10,17,190,Restaurants,Eating place
+10,26,210,Transport,Ride
+9,22,210,Restaurants,Eating place
+12,17,210,Utilities,Household bill
+12,2,190,Restaurants,Eating place
+11,16,200,Other,Other shop
+11,15,200,Other,Other shop
+11,9,210,Restaurants,Eating place
+10,5,200,Restaurants,Eating place
+9,20,200,Other,Home need
+7,20,200,Shopping,Gift shop
+6,2,190,Groceries,Grocer
+5,27,190,Transport,Ride
+3,25,190,Restaurants,Eating place
+3,23,210,Other,Home need
+3,12,190,Other,Other shop
+3,10,210,Transport,Ride
+3,9,190,Restaurants,Eating place
+2,25,190,Other,Other shop
+2,23,200,Restaurants,Eating place
+2,14,190,Other,Other shop
+1,29,200,Transport,Ride
+1,13,210,Transport,Ride
+1,12,210,Restaurants,Eating place
+1,11,210,Other,Home need
+11,28,200,Utilities,Household bill
+3,26,210,Transport,Ride
+7,5,210,Restaurants,Eating place
+4,16,200,Transport,Ride
+10,27,200,Transport,Ride
+7,2,180,Restaurants,Eating place
+4,3,200,Other,Other shop
+2,27,190,Other,Other shop
+6,18,190,Utilities,Household bill
+8,9,190,Restaurants,Eating place
+12,19,170,Transport,Ride
+9,18,170,Utilities,Household bill
+6,8,190,Entertainment,Cinema
+5,20,170,Restaurants,Eating place
+5,13,180,Other,Other shop
+4,27,180,Other,Other shop
+3,6,170,Other,Other shop
+3,2,190,Restaurants,Eating place
+2,18,190,Other,Other shop
+9,13,170,Transport,Ride
+12,23,180,Transport,Ride
+12,5,170,Entertainment,Cinema
+5,24,180,Transport,Ride
+2,16,170,Other,Other shop
+12,24,160,Restaurants,Eating place
+11,4,160,Restaurants,Eating place
+11,1,160,Other,Other shop
+8,10,180,Transport,Ride
+7,3,170,Utilities,Household bill
+6,20,160,Transport,Ride
+6,19,180,Transport,Ride
+6,9,180,Restaurants,Eating place
+4,19,170,Restaurants,Eating place
+4,6,160,Restaurants,Eating place
+3,7,160,Other,Other shop
+2,21,160,Other,Other shop
+2,4,170,Utilities,Household bill
+7,29,160,Restaurants,Eating place
+3,28,160,Transport,Ride
+10,25,160,Restaurants,Eating place
+5,18,170,Other,Other shop
+6,25,170,Transport,Ride
+12,27,170,Transport,Ride
+11,5,160,Utilities,Household bill
+10,18,160,Transport,Ride
+6,2,160,Other,Other shop
+5,28,160,Restaurants,Eating place
+4,13,160,Restaurants,Eating place
+4,5,150,Utilities,Household bill
+4,2,160,Transport,Ride
+1,5,170,Groceries,Grocer
+5,30,150,Other,Other shop
+9,27,160,Transport,Ride
+2,25,160,Utilities,Household bill
+2,11,160,Utilities,Household bill
+5,17,150,Restaurants,Eating place
+12,31,150,Other,Other shop
+11,30,140,Other,Other shop
+11,29,150,Other,Other shop
+11,1,150,Restaurants,Eating place
+10,15,160,Other,Other shop
+9,21,160,Utilities,Household bill
+9,5,160,Other,Other shop
+8,16,140,Utilities,Household bill
+6,7,140,Transport,Ride
+5,9,150,Utilities,Household bill
+4,30,160,Health,Medical store
+4,30,150,Restaurants,Eating place
+4,19,150,Transport,Ride
+3,19,140,Transport,Ride
+2,1,150,Other,Other shop
+3,3,160,Other,Other shop
+10,18,150,Other,Other shop
+8,9,150,Other,Other shop
+6,23,150,Restaurants,Eating place
+12,20,140,Utilities,Household bill
+10,12,140,Utilities,Household bill
+7,5,140,Transport,Ride
+11,28,140,Other,Other shop
+11,21,140,Groceries,Grocer
+7,5,150,Transport,Ride
+7,4,140,Other,Other shop
+6,22,140,Other,Other shop
+6,21,150,Restaurants,Eating place
+6,7,140,Other,Other shop
+5,28,140,Transport,Ride
+3,9,130,Transport,Ride
+3,24,140,Other,Other shop
+10,8,130,Other,Other shop
+10,4,140,Utilities,Household bill
+6,27,130,Restaurants,Eating place
+6,26,130,Other,Other shop
+5,29,120,Transport,Ride
+5,21,130,Transport,Ride
+1,13,130,Other,Other shop
+12,6,130,Transport,Ride
+1,11,120,Restaurants,Eating place
+9,28,120,Other,Other shop
+3,21,120,Other,Other shop
+12,24,120,Restaurants,Eating place
+4,12,120,Transport,Ride
+2,2,120,Restaurants,Eating place
+12,17,120,Restaurants,Eating place
+11,21,110,Other,Other shop
+9,24,120,Other,Other shop
+7,5,120,Other,Other shop
+6,29,130,Utilities,Household bill
+6,21,120,Utilities,Household bill
+3,31,130,Restaurants,Eating place
+2,4,120,Restaurants,Eating place
+1,28,120,Other,Other shop
+4,14,110,Utilities,Household bill
+7,6,130,Other,Other shop
+10,22,120,Transport,Ride
+12,25,110,Transport,Ride
+5,23,100,Other,Other shop
+2,12,110,Groceries,Grocer
+12,25,110,Other,Other shop
+11,29,110,Travel,Trip
+11,28,110,Groceries,Grocer
+9,29,110,Groceries,Grocer
+9,21,120,Other,Other shop
+7,27,110,Restaurants,Eating place
+7,26,100,Other,Other shop
+7,21,110,Restaurants,Eating place
+7,19,110,Other,Home need
+11,13,110,Utilities,Household bill
+12,11,100,Other,Other shop
+11,17,110,Other,Other shop
+8,16,110,Utilities,Household bill
+1,31,110,Other,Other shop
+3,30,100,Other,Other shop
+12,27,110,Health,Medical store
+12,15,100,Transport,Ride
+12,12,100,Utilities,Household bill
+11,24,100,Shopping,Clothes shop
+11,2,100,Transport,Ride
+10,24,100,Other,Other shop
+10,18,100,Transport,Ride
+8,7,110,Other,Other shop
+8,2,100,Other,Other shop
+7,31,100,Other,Other shop
+6,18,100,Transport,Ride
+6,18,100,Other,Other shop
+6,9,100,Other,Other shop
+6,4,110,Other,Other shop
+6,3,100,Utilities,Household bill
+5,25,100,Utilities,Household bill
+5,24,100,Other,Other shop
+5,21,110,Other,Other shop
+5,20,90,Other,Other shop
+4,29,90,Groceries,Grocer
+4,6,90,Transport,Ride
+3,26,100,Other,Other shop
+3,12,110,Other,Other shop
+1,22,110,Transport,Ride
+1,22,100,Transport,Ride
+1,11,110,Utilities,Household bill
+1,1,100,Other,Other shop
+8,6,90,Other,Other shop
+3,29,90,Other,Other shop
+12,20,100,Other,Other shop
+12,10,90,Shopping,Clothes shop
+11,15,80,Transport,Ride
+10,23,90,Other,Other shop
+9,11,90,Other,Other shop
+7,30,90,Other,Other shop
+7,30,90,Other,Other shop
+7,20,90,Transport,Ride
+6,14,80,Other,Other shop
+4,18,90,Other,Other shop
+4,13,90,Other,Other shop
+2,16,100,Restaurants,Eating place
+1,5,90,Restaurants,Eating place
+12,31,90,Other,Other shop
+7,23,80,Other,Other shop
+5,28,80,Other,Other shop
+1,2,90,Other,Other shop
+3,3,90,Utilities,Household bill
+2,7,80,Other,Other shop
+2,5,80,Other,Other shop
+3,30,80,Other,Other shop
+2,28,80,Other,Other shop
+9,14,90,Transport,Ride
+3,2,80,Other,Other shop
+11,29,80,Other,Other shop
+11,8,80,Other,Other shop
+10,27,70,Other,Other shop
+10,5,80,Other,Other shop
+8,14,80,Utilities,Household bill
+7,23,80,Other,Other shop
+5,27,70,Other,Other shop
+5,15,70,Transport,Ride
+4,5,80,Transport,Ride
+4,2,80,Other,Other shop
+2,11,80,Other,Other shop
+2,8,80,Transport,Ride
+2,7,80,Restaurants,Eating place
+1,6,80,Other,Other shop
+12,24,80,Other,Other shop
+12,15,80,Other,Other shop
+4,12,80,Health,Medical store
+11,7,70,Other,Other shop
+9,28,80,Restaurants,Eating place
+9,25,70,Restaurants,Eating place
+7,31,70,Other,Other shop
+6,19,70,Other,Other shop
+3,8,80,Other,Other shop
+1,4,80,Other,Other shop
+5,19,70,Other,Other shop
+3,20,80,Transport,Ride
+9,27,70,Restaurants,Eating place
+9,10,70,Other,Home need
+8,24,70,Other,Home need
+8,5,70,Utilities,Household bill
+8,3,70,Restaurants,Eating place
+6,15,70,Other,Other shop
+4,17,70,Other,Other shop
+4,9,70,Other,Other shop
+3,27,70,Other,Other shop
+3,5,70,Transport,Ride
+1,30,70,Other,Other shop
+1,26,70,Transport,Ride
+10,16,70,Other,Other shop
+5,31,70,Other,Other shop
+12,25,70,Other,Other shop
+10,11,70,Other,Other shop
+10,7,70,Other,Other shop
+4,19,70,Other,Other shop
+4,4,70,Other,Other shop
+11,22,70,Other,Other shop
+11,10,60,Other,Other shop
+11,2,60,Other,Other shop
+7,27,70,Other,Other shop
+4,14,60,Other,Other shop
+11,30,60,Other,Other shop
+11,28,60,Utilities,Household bill
+8,29,60,Entertainment,Cinema
+8,13,60,Other,Other shop
+7,26,60,Other,Other shop
+7,22,60,Other,Other shop
+7,2,60,Other,Other shop
+5,17,60,Other,Other shop
+5,16,60,Other,Other shop
+5,4,60,Other,Other shop
+4,16,60,Other,Other shop
+2,13,60,Other,Other shop
+10,2,60,Other,Other shop
+6,8,60,Transport,Ride
+11,5,50,Other,Other shop
+7,16,60,Utilities,Household bill
+2,8,60,Groceries,Grocer
+10,12,60,Other,Other shop
+3,25,60,Other,Other shop
+12,21,50,Other,Other shop
+11,23,50,Other,Other shop
+12,2,50,Other,Other shop
+2,4,50,Other,Other shop
+12,30,50,Other,Other shop
+12,30,50,Transport,Ride
+12,19,50,Other,Other shop
+12,6,50,Other,Other shop
+11,30,50,Transport,Ride
+10,28,50,Other,Other shop
+10,15,50,Other,Other shop
+9,22,50,Other,Other shop
+8,9,50,Other,Other shop
+7,1,50,Other,Other shop
+5,11,50,Other,Home need
+3,2,50,Other,Other shop
+12,22,50,Other,Other shop
+11,27,50,Other,Other shop
+11,24,50,Other,Other shop
+11,12,50,Other,Other shop
+11,11,50,Other,Other shop
+10,29,50,Other,Other shop
+10,25,50,Other,Other shop
+9,30,50,Other,Other shop
+9,25,50,Other,Other shop
+4,15,50,Other,Other shop
+3,3,40,Other,Other shop
+3,1,50,Other,Other shop
+8,3,40,Restaurants,Eating place
+12,23,40,Other,Other shop
+8,5,50,Other,Other shop
+9,29,40,Other,Other shop
+2,22,50,Other,Other shop
+5,5,40,Other,Home need
+1,9,40,Other,Other shop
+12,29,40,Other,Other shop
+11,19,40,Other,Other shop
+9,20,40,Other,Other shop
+9,12,40,Other,Other shop
+8,15,40,Other,Other shop
+4,26,40,Other,Other shop
+4,7,40,Other,Other shop
+4,1,40,Other,Other shop
+12,26,40,Other,Other shop
+5,21,40,Other,Other shop
+10,31,30,Other,Other shop
+9,19,30,Other,Other shop
+6,17,40,Other,Other shop
+4,6,40,Other,Other shop
+12,5,30,Other,Other shop
+12,4,30,Other,Other shop
+12,3,30,Other,Other shop
+11,26,30,Other,Other shop
+10,16,30,Other,Other shop
+7,21,30,Other,Other shop
+6,28,30,Health,Medical store
+12,20,30,Other,Other shop
+12,17,30,Other,Other shop
+12,1,30,Other,Other shop
+11,20,30,Other,Other shop
+11,9,30,Other,Other shop
+10,31,30,Other,Other shop
+10,30,30,Other,Other shop
+10,21,30,Other,Other shop
+10,1,30,Other,Other shop
+8,4,30,Other,Other shop
+5,29,30,Other,Other shop
+5,27,30,Other,Other shop
+2,6,30,Other,Other shop
+11,4,30,Other,Other shop
+5,11,30,Other,Other shop
+11,9,30,Groceries,Grocer
+8,20,20,Other,Other shop
+1,5,20,Other,Other shop
+8,20,30,Other,Other shop
+12,12,20,Other,Other shop
+12,7,20,Other,Other shop
+10,8,20,Other,Other shop
+6,29,20,Other,Other shop
+6,24,20,Other,Other shop
+1,27,20,Other,Other shop
+11,28,20,Other,Other shop
+11,24,20,Other,Other shop
+11,18,20,Other,Other shop
+11,16,20,Other,Other shop
+10,14,20,Other,Other shop
+6,20,20,Other,Other shop
+6,5,20,Other,Other shop
+4,12,20,Other,Other shop
+4,10,20,Other,Other shop
+2,10,20,Other,Other shop
+12,16,20,Other,Other shop
+12,15,10,Other,Other shop
+11,15,20,Other,Other shop
+11,8,10,Other,Other shop
+11,7,20,Other,Other shop
+9,23,10,Other,Other shop
+9,9,10,Other,Home need

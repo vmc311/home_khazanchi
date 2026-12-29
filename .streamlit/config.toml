@@ -1,0 +1,43 @@
+[server]
+maxUploadSize = 10
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Colors and fonts follow DESIGN.md
+[theme]
+font = "'Anek Tamil Variable', 'Noto Sans Tamil', sans-serif"
+headingFont = "'Anek Tamil Variable', 'Noto Sans Tamil', sans-serif"
+baseFontSize = 16
+buttonRadius = "full"
+baseRadius = "20px"
+
+[[theme.fontFaces]]
+family = "Anek Tamil Variable"
+url = "app/static/anek-tamil-latin-wght-normal.woff2"
+weight = "100 800"
+unicodeRange = "U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026, U+20B9, U+2212"
+
+[[theme.fontFaces]]
+family = "Anek Tamil Variable"
+url = "app/static/anek-tamil-tamil-wght-normal.woff2"
+weight = "100 800"
+unicodeRange = "U+0B80-0BFF, U+200B-200D, U+25CC"
+
+[theme.light]
+primaryColor = "#2B2B2D"
+backgroundColor = "#E9E9EA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#232325"
+linkColor = "#096B32"
+
+[theme.dark]
+primaryColor = "#F4F4F5"
+backgroundColor = "#19191B"
+secondaryBackgroundColor = "#2A2A2D"
+textColor = "#F4F4F5"
+linkColor = "#5BE08A"

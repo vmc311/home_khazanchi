@@ -1,152 +1,100 @@
-import hashlib
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
 import config
-import onboarding
-from core import db, demo, plan, sarvam, store
+from core import books, db, demo
+from ui import guide, khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
+from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
-today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+state = st.session_state
+now = datetime.now(ZoneInfo("Asia/Kolkata"))
+today = now.date()
+st.set_page_config(page_title=config.APP_NAME, page_icon="🪙")
+theme.apply()
 
-st.set_page_config(page_title=config.APP_NAME)
-st.title(config.APP_NAME)
-st.caption(config.TAGLINE)
+token = st.query_params.get("book")
+if not books.valid_token(token):
+    token = books.new_token()
+    st.query_params["book"] = token
 
-book = st.sidebar.selectbox("Books", ["My books", *demo.BOOKS])
-if book == "My books":
-    path = db.PATH
-elif st.session_state.get("book") != book or st.sidebar.button("Reset demo"):
-    path = demo.build(book, today)
-else:
-    path = demo.BOOKS[book][0]
-if st.session_state.get("book") != book:
-    st.session_state.pop("pending", None)
-    st.session_state.book = book
+is_demo = state.setdefault("view", OWN) == DEMO
+path = books.path_for(token, is_demo)
+if is_demo and not Path(path).exists():
+    demo.build(path, today)
+if state.get("open_path") != path:          # leave nothing behind from the other book
+    forget()
+    state.open_path = path
+    state.goto = "Home"
 
-profile = store.load_profile(path)
-if profile is None:
-    onboarding.run(path)
+if state.get("ran") != (path, today):       # rent, EMIs and other entries that are due
+    if added := db.run_recurring(today, path):
+        state.flash = f"Added {added} recurring {'entry' if added == 1 else 'entries'}."
+    state.ran = (path, today)
+if message := state.pop("flash", None):
+    st.toast(message)
+
+book = Book(path, token, today, is_demo, now.hour)
+if welcome.needed(book):                    # a new family starts with a talk, without tabs
+    st.title(config.APP_NAME)
+    welcome.screen(book)
     st.stop()
 
-viewer = st.sidebar.selectbox("Who are you?", profile["members"])
-st.sidebar.write(f"**{profile['space']}**")
-if book != "My books":
-    st.info("Demo books with made-up data.")
-st.sidebar.subheader("Coming soon")
-for item in config.COMING_SOON:
-    st.sidebar.caption(item)
+if goto := state.pop("goto", None):
+    state.page = goto if goto in PAGES else None      # More is behind the icon, not in the bar
+    state.last_page, before = goto, state.get("last_page")
+else:
+    before = state.get("last_page")
 
-df = db.load(viewer, path)
-s = plan.summary(profile, df, today)
-goal = profile["goal"]
+with st.container(key="line-top"):
+    name, ask_, icon = st.columns([1, 0.16, 0.16], vertical_alignment="center")
+    name.title(config.APP_NAME)
+    if ask_.button("How to use", icon=":material/help:", key="help") or (
+            not state.get("guided") and not guide.marker(book).exists()):
+        state.guided = True
+        guide.show(book)
+    if icon.button("Your home", icon=":material/account_circle:", key="profile",
+                   help="Your home: names, goal, reminders and settings"):
+        state.live = False
+        go("Log" if state.last_page == "More" else "More")
 
-st.success(f"**Next step:** {plan.next_step(df, s, profile, today)}")
-a, b, c = st.columns(3)
-a.metric("Left to spend this month", f"₹{s['left']:,.0f}")
-b.metric(f"{profile['focus']} so far", f"₹{s['focus_now']:,.0f}",
-         f"target ₹{s['focus_target']:,.0f}", delta_color="off")
-c.metric(f"Save monthly: {goal['name']}", f"₹{s['save']:,.0f}")
-st.progress(min(goal["saved"] / goal["target"], 1.0),
-            text=f"{goal['name']}: ₹{goal['saved']:,.0f} of ₹{goal['target']:,.0f}")
+page = st.segmented_control("Pages", list(PAGES), key="page", label_visibility="collapsed",
+                            format_func=lambda p: f":material/{PAGES[p][0]}: {PAGES[p][1]}")
+page = page or state.get("last_page", "Home")         # a tap on the open tab keeps it open
+with st.container():                        # always here, so nothing below it moves and is redrawn
+    if before != page:
+        theme.scroll_up(page)
+        if not goto:                    # a tap on another tab closes the live scenarios
+            state.live = False
+state.last_page = page
+sure = [m for m in deals.waiting(book) if m.yearly]      # the same count as on the Deals page
+st.html(draw_deals.count_on_tab(0 if page == "Deals" else len(sure)))
 
-with st.expander("How were these numbers worked out?"):
-    st.write(f"Left to spend = income ₹{profile['income']:,.0f} − fixed ₹{profile['fixed']:,.0f} "
-             f"− goal ₹{s['save']:,.0f} − spent ₹{s['spent']:,.0f}")
-    source = "your estimate" if s["base_is_estimate"] else "last month's spend"
-    st.write(f"{profile['focus']} target = {source} ₹{s['focus_base']:,.0f} less {profile['cut']}%")
-    st.write("Rent, EMI and salaries are counted in fixed costs, so they are not counted twice. "
-             "Other people's private spends are not included in what you see.")
-
-fuel = plan.month_total(df, plan.last_month(today), "Fuel")
-if fuel >= 3000:
-    waived, paid = plan.fuel_card(fuel)
-    with st.expander("Idea: save on fuel"):
-        st.write(f"You spent ₹{fuel:,.0f} on fuel last month. If that is at BPCL pumps, the "
-                 f"BPCL SBI Card Octane could return about ₹{paid:,} a month after its annual fee "
-                 f"(₹{waived:,} if the fee is waived).")
-        st.caption("Assumes the card bill is paid in full. Check current terms. We earn no commission.")
-
-if book == "My books" and len(df) < 10:
-    with st.expander("Your first week", expanded=True):
-        days = df.spent_on.nunique()
-        for done, label in [(len(df) > 0, "Add your first expense"),
-                            (days >= 3, "Log spends on 3 different days"),
-                            (len(df) >= 10, "Reach 10 expenses for your first real picture")]:
-            st.write(("✅ " if done else "⬜ ") + label)
-
-st.subheader("Add an expense")
-# changing this number gives fresh, empty inputs after a save
-form = st.session_state.setdefault("form", 0)
-audio = st.audio_input("Record (under 30 seconds)", key=f"audio{form}")
-typed = st.text_input(
-    "Or type it", placeholder="250 auto and 600 dinner yesterday", key=f"typed{form}"
-)
-
-if st.button("Read my expense", type="primary"):
-    st.session_state.pop("pending", None)
-    try:
-        if audio:
-            data = audio.getvalue()
-            key = hashlib.sha256(data).hexdigest()
-            # cache transcripts so reruns do not spend credits twice
-            text = st.session_state.get(key) or sarvam.transcribe(data)
-            st.session_state[key] = text
-            source = "voice"
-        else:
-            text, source = typed.strip(), "text"
-        if text:
-            st.session_state.pending = sarvam.parse_expenses(text, today)
-            st.session_state.heard = text
-            st.session_state.source = source
-        else:
-            st.warning("Record or type an expense first.")
-    except Exception as exc:
-        st.error(f"Sarvam call failed: {exc}")
-
-if "pending" in st.session_state:
-    st.write(f"Heard: *{st.session_state.heard}*")
-    if st.session_state.pending:
-        default = config.LEDGERS[1 if profile["kind"] == "Clinic" else 0]
-        rows = [{**r, "ledger": default} for r in st.session_state.pending]
-        edited = st.data_editor(
-            pd.DataFrame(rows),
-            column_config={
-                "category": st.column_config.SelectboxColumn(
-                    options=config.CATEGORIES, required=True
-                ),
-                "ledger": st.column_config.SelectboxColumn(
-                    options=config.LEDGERS, required=True
-                ),
-            },
-            hide_index=True,
-        )
-        paid_by = st.selectbox(
-            "Paid by", profile["members"], index=profile["members"].index(viewer)
-        )
-        private = st.checkbox("Private: only the payer sees this")
-        if st.button("Save"):
-            good = edited[edited.amount > 0].to_dict("records")
-            db.add(good, st.session_state.source, paid_by, private, path)
-            del st.session_state.pending
-            st.session_state.form += 1
+if is_demo:
+    with st.container(key="line-demo", horizontal=True, vertical_alignment="center"):
+        st.caption("A made-up family")
+        if st.button("Leave the demo", key="leave-demo"):
+            state.view, state.live = OWN, False
             st.rerun()
-    else:
-        st.info("No amount found. Try again with the amount.")
+else:
+    st.empty()                          # the same number of parts above the page, demo or not
 
-if not df.empty:
-    st.subheader(f"This month: ₹{plan.month_total(df, today.strftime('%Y-%m')):,.0f}")
-    month = df[df.spent_on.str.startswith(today.strftime("%Y-%m"))]
-    if not month.empty:
-        st.bar_chart(month.groupby("category").amount.sum())
-    st.dataframe(df.drop(columns=["id", "private"]), hide_index=True)
-
-with st.expander("How it works"):
-    st.write("1. Saaras v4 turns your speech into English text.\n"
-             "2. Sarvam-105B picks out amount, category, shop and date.\n"
-             "3. You check and save. Nothing is stored before that.\n"
-             "4. Python does all the sums.")
+st.html("""<style>
+h1{font-size:2rem!important}
+h2,h3{font-size:1.35rem!important;margin-top:.75rem!important}
+[data-testid=stMetricLabel] p{font-size:1rem!important}
+[data-testid=stMetricValue]{font-size:2rem!important;font-weight:700!important}
+[data-testid=stMarkdownContainer] p{line-height:1.5}
+</style>""")
+SCREENS = {"Home": hub.HOME, "Plan": hub.PLAN, "Log": log, "Entries": hub.TRACK,
+           "Review": hub.IMPROVE, "Ask": khazanchi, "Goal": goal, "Deals": deals,
+           "More": more, "Live": live}
+now_open = "Live" if state.get("live") and is_demo else page
+with place(SCREENS, now_open, "screen"):
+    if now_open == "Log" and not is_demo and book.entries.empty:
+        st.caption(config.TAGLINE)
+    SCREENS[now_open].screen(book)
