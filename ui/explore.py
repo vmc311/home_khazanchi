@@ -36,7 +36,8 @@ def sayings(book: Book) -> list[tuple[str, Query]]:
 
 # "can we buy it" in the ways that families say it; "what did we buy" is a question about the past
 BUYING = re.compile(
-    r"\b(?:can|could|should|shall|may) (?:we|i)\b.*\b(?:buy|afford|get|purchase|order)\b|\bafford\b|vaanga?l[ao]a?m|"
+    r"\b(?:can|could|should|shall|may) (?:we|i|you)\b(?!.*\b(?:loan|insurance|policy|funds?|invest\w*|shares?|stocks?)\b)"
+    r".*(?:\b(?:buy|afford|get|purchase|order)\b|\b(?:take|have|bring|pick)\b.*\d)|\bafford\b|vaanga?l[ao]a?m|"
     r"vaanganum|\ble (?:sakt|le|lu|loon)|kharid\w* (?:sakt|le|lu|na)|வாங்கலாம|வாங்கணும|ले सकत|ले लें|"
     r"ख़?रीद\w* सकत|खरीदना|खरीद लें|\btago(?:l+a)?bahud|ತಗೋಬಹುದ|ತಗೊಳ್ಳಬಹುದ|ಖರೀದಿಸಬಹುದ|ಖರೀದಿ ಮಾಡಬಹುದ", re.IGNORECASE)
 NO = {"advice": "I can show what you spent. I do not give investment or loan advice.",

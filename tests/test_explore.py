@@ -538,3 +538,12 @@ def test_the_costliest_month_is_a_total_not_one_payment():
     assert (q.measure, q.rank) == ("total", "most")
     assert said("Which month had the largest payment?").measure == "largest"
     assert said("The biggest purchase of each month").measure == "largest"
+
+
+@pytest.mark.parametrize("text, buying", [
+    ("Can we take a phone for 40,000?", True), ("Can we get a phone for 40,000?", True),
+    ("40000 phone tagobahuda?", True), ("Can we take a loan of 40000?", False),
+    ("Can I get an insurance policy?", False), ("How much did we take from Swiggy?", False)])
+def test_a_question_about_buying_is_known_by_its_words(text, buying):
+    from ui.explore import BUYING
+    assert bool(BUYING.search(text)) == buying
