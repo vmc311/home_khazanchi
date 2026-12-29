@@ -20,7 +20,8 @@ def chosen(book) -> dict:
 def counted(book, month: str) -> list[tuple[str, float]]:
     """A monthly saving counts from the month it was done. Category cuts are not counted: not proven."""
     return [(t, a["value"]) for t, a in chosen(book).items()
-            if a["state"] == "done" and not a["once"] and a["on"][:7] <= month]
+            if a["state"] == "done" and not a["once"]
+            and (a["on"][:7] == month if a.get("single") else a["on"][:7] <= month)]
 
 
 def by_month(book, n: int = 6) -> list[tuple[str, list]]:

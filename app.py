@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
+from ui import guide, khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
 from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
@@ -54,9 +54,9 @@ with st.container(key="line-top"):
     name, ask_, icon = st.columns([1, 0.16, 0.16], vertical_alignment="center")
     name.title(config.APP_NAME)
     if ask_.button("How to use", icon=":material/help:", key="help") or (
-            is_demo and not state.get("guided")):
+            not state.get("guided") and not guide.marker(book).exists()):
         state.guided = True
-        hub.guide()
+        guide.show(book)
     if icon.button("Your home", icon=":material/account_circle:", key="profile",
                    help="Your home: names, goal, reminders and settings"):
         state.live = False
@@ -83,6 +83,13 @@ if is_demo:
 else:
     st.empty()                          # the same number of parts above the page, demo or not
 
+st.html("""<style>
+h1{font-size:2rem!important}
+h2,h3{font-size:1.35rem!important;margin-top:.75rem!important}
+[data-testid=stMetricLabel] p{font-size:1rem!important}
+[data-testid=stMetricValue]{font-size:2rem!important;font-weight:700!important}
+[data-testid=stMarkdownContainer] p{line-height:1.5}
+</style>""")
 SCREENS = {"Home": hub.HOME, "Plan": hub.PLAN, "Log": log, "Entries": hub.TRACK,
            "Review": hub.IMPROVE, "Ask": khazanchi, "Goal": goal, "Deals": deals,
            "More": more, "Live": live}

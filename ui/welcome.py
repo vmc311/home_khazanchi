@@ -132,6 +132,7 @@ def start(book: Book) -> None:
     if st.button("Start our book", type="tertiary", width="stretch"):
         state[name_of(book, "started")] = True
         st.rerun()
+    st.caption("Made in India 🇮🇳 · Powered by Sarvam AI")
 
 
 def first(book: Book) -> None:

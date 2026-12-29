@@ -191,7 +191,7 @@ def _ready(today: date) -> bytes:
 
 def _make(path: str, today: date) -> None:
     earlier_month = (today.replace(day=1) - timedelta(days=1)).isoformat()
-    store.save_profile({**FAMILY, "actions": {"Order in one time less": {
+    store.save_profile({**FAMILY, "examples": True, "actions": {"Order in one time less": {
         "state": "done", "value": 370, "on": earlier_month, "once": False, "until": earlier_month}}}, path)
     bank, card, cash = (db.save_account(
         {"name": n, "kind": k, "last4": "", "holder": h, "opening": o}, path)

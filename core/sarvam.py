@@ -401,10 +401,11 @@ def localise(text: str) -> str:
     return done[code, text]
 
 
-def speak(text: str, codec: str = "mp3") -> bytes:
+def speak(text: str, codec: str = "mp3", code: str | None = None) -> bytes:
     """Text to sound, in the family's language."""
-    code = lang.current()
-    text = localise(text)
+    if code is None:                  # else the text is already in that language
+        code = lang.current()
+        text = localise(text)
     started = time.monotonic()
     resp = client().text_to_speech.convert(
         text=text, language_code=f"{code}-IN", model=config.TTS_MODEL,
