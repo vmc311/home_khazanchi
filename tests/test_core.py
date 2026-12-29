@@ -426,3 +426,11 @@ def test_the_language_is_found_from_the_words(text, code, monkeypatch):
     monkeypatch.setattr(lang.st, "session_state", {})
     lang.typed(text)
     assert lang.current() == code
+
+
+@pytest.mark.parametrize("text, spoken", [
+    ("₹450", "ನಾನೂರ 50 ರೂಪಾಯಿ"), ("650 ರೂಪಾಯಿ.", "ಆರುನೂರ 50 ರೂಪಾಯಿ."), ("₹1,450,", "1 ಸಾವಿರದ ನಾನೂರ 50 ರೂಪಾಯಿ,"),
+    ("₹400, ₹80", "400 ರೂಪಾಯಿ, 80 ರೂಪಾಯಿ"), ("205", "ಇನ್ನೂರ 5"), ("2.0 1.4", "2.0 1.4"),
+    ("₹3,06,365", "3 ಲಕ್ಷದ 6 ಸಾವಿರದ ಮುನ್ನೂರ 65 ರೂಪಾಯಿ")])
+def test_kannada_amounts_keep_their_tens(text, spoken):
+    assert sarvam.kannada_sums(text) == spoken

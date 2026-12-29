@@ -405,11 +405,30 @@ def localise(text: str) -> str:
     return done[code, text]
 
 
+HUNDREDS = dict(zip("23456789", ("ಇನ್ನೂರ", "ಮುನ್ನೂರ", "ನಾನೂರ", "ಐನೂರ", "ಆರುನೂರ", "ಏಳುನೂರ", "ಎಂಟುನೂರ", "ಒಂಬೈನೂರ")))
+
+
+def kannada_sums(text: str) -> str:
+    """Bulbul reads a Kannada 450 as 400. With the hundreds in words, it reads the whole number."""
+    def say(m):
+        n = int(m[0].replace(",", ""))
+        if n % 1000 < 200 or n % 100 == 0 or n >= 10_000_000:
+            return m[0]                                # these are read well
+        lakhs, thousands, rest = n // 100_000, n // 1000 % 100, n % 1000
+        return " ".join([*([f"{lakhs} ಲಕ್ಷದ"] if lakhs else []),
+                         *([f"{thousands} ಸಾವಿರದ"] if thousands else []),
+                         HUNDREDS[str(rest // 100)], str(rest % 100)])
+    text = re.sub(r"₹\s*([\d,]*\d)", r"\1 ರೂಪಾಯಿ", text)
+    return re.sub(r"(?<![\d.,])\d[\d,]*(?<!,)(?![.,]?\d)", say, text)
+
+
 def speak(text: str, codec: str = "mp3", code: str | None = None) -> bytes:
     """Text to sound, in the family's language."""
     if code is None:                  # else the text is already in that language
         code = lang.current()
         text = localise(text)
+    if code == "kn":
+        text = kannada_sums(text)
     started = time.monotonic()
     resp = client().text_to_speech.convert(
         text=text, language_code=f"{code}-IN", model=config.TTS_MODEL,
