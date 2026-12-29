@@ -58,6 +58,10 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 /* the page fades out behind the bar, so no half line shows above or below it */
 .st-key-page::before{content:"";position:fixed;z-index:-1;inset-inline:0;inset-block-end:0;pointer-events:none;
   block-size:calc(116px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--deep) 42%)}
+/* on a phone the host draws its badges over the bottom corners: keep the bar above them */
+@media (max-width:640px){.st-key-page{inset-block-end:calc(60px + env(safe-area-inset-bottom))}
+  .st-key-page::before{block-size:calc(164px + env(safe-area-inset-bottom))!important}
+  .stMainBlockContainer{padding-block-end:calc(184px + env(safe-area-inset-bottom))!important}}
 .st-key-page>div,.st-key-page .stButtonGroup{inline-size:100%!important}
 .st-key-page [data-testid=stWidgetLabel]{display:none}
 .st-key-page [role=radiogroup],.st-key-page [data-testid=stButtonGroup]>div{
