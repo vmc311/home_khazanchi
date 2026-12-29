@@ -83,6 +83,13 @@ if is_demo:
 else:
     st.empty()                          # the same number of parts above the page, demo or not
 
+st.html("""<style>
+h1{font-size:2rem!important}
+h2,h3{font-size:1.35rem!important;margin-top:.75rem!important}
+[data-testid=stMetricLabel] p{font-size:1rem!important}
+[data-testid=stMetricValue]{font-size:2rem!important;font-weight:700!important}
+[data-testid=stMarkdownContainer] p{line-height:1.5}
+</style>""")
 SCREENS = {"Home": hub.HOME, "Plan": hub.PLAN, "Log": log, "Entries": hub.TRACK,
            "Review": hub.IMPROVE, "Ask": khazanchi, "Goal": goal, "Deals": deals,
            "More": more, "Live": live}

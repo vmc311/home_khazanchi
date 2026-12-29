@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from core import db, kpi, ledger, review, savedby
+from core import nudges, db, kpi, ledger, review, savedby
 from core.ledger import rupees
 from ui import deals
 from ui.common import Book, go
@@ -48,6 +48,9 @@ def week_chart(s: dict) -> None:
 def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
     """What to change, why, and what it could keep in a month."""
     out = savedby.netflix(book)
+    if (book.profile or {}).get("examples"):
+        out += [(t, f"{why} Example price: check before buying.", float(v))
+                for t, (why, v, _, _) in nudges.EXAMPLES.items()]
     for name, more in s["up"].head(3).items():
         share = f", {100 * more / s['total']:.0f}% of this month's spend" if s["total"] else ""
         out.append((f"Bring {name} back to usual",
@@ -59,7 +62,7 @@ def ideas(book: Book, s: dict) -> list[tuple[str, str, float]]:
     chosen = (book.profile or {}).get("actions", {})
     hidden = {t for t, a in chosen.items()
               if a["state"] in ("ignore", "follow", "done") or (a["state"] == "later" and a["until"] > book.today.isoformat())}
-    return sorted((x for x in out if x[0] not in hidden), key=lambda x: (not x[0].startswith("Stop the second"), -x[2]))
+    return sorted((x for x in out if x[0] not in hidden), key=lambda x: (x[0].startswith("Bring "), not x[0].startswith("Stop the second"), -x[2]))
 
 
 def saved_card(book: Book) -> None:
@@ -101,8 +104,8 @@ def home(book: Book) -> None:
     b.metric("Keep aside for big months", f"{rupees(round(n['aside'], -2))}/mo")
     if st.button("Ask Khazanchi: can we buy it?", type="primary", width="stretch"):
         go("Ask")
-    st.markdown("**The year: money in and out**")
-    st.line_chart(pd.DataFrame({"In": n["in"], "Out": n["out"]}))
+    with st.expander("The year: money in and out"):
+        st.line_chart(pd.DataFrame({"In": n["in"], "Out": n["out"]}))
     if n["big"]:
         names = ", ".join(calendar.month_name[int(m[5:])] for m in n["big"])
         st.caption(f"Heavy months last year: {names}.")
@@ -173,11 +176,12 @@ def actions(book: Book) -> None:
     found = ideas(book, stats(book))
     if not found:
         st.caption("No new suggestions right now.")
-    for i, (title, why, value) in enumerate(found[:4]):
+    for i, (title, why, value) in enumerate(found[:5]):
         with st.container(border=True):
             st.markdown(f"**{title}**")
             st.write(why)
-            st.caption(f"Could keep about {rupees(round(value))} a month.")
+            once = nudges.EXAMPLES.get(title, (0, 0, False))[2]
+            st.caption(f"Could keep about {rupees(round(value))} {'once' if once else 'a month'}.")
             for col, (label, state) in zip(st.columns(3), (("Accept", "follow"), ("Not now", "later"),
                                                            ("Ignore", "ignore"))):
                 if col.button(label, key=f"{state}-{i}", width="stretch",
@@ -194,6 +198,7 @@ def mark(book: Book, title: str, state: str | None, value: float = 0) -> None:
     if state:
         chosen[title] = {"state": state, "value": value, "on": book.today.isoformat(),
                          "once": title.startswith("Bring "),
+                         "single": nudges.EXAMPLES.get(title, (0, 0, False))[2],
                          "until": (book.today + timedelta(days=7)).isoformat()}
     else:
         chosen.pop(title, None)
@@ -202,6 +207,8 @@ def mark(book: Book, title: str, state: str | None, value: float = 0) -> None:
 
 
 def steps(title: str, value: float) -> list[str]:
+    if title in nudges.EXAMPLES:
+        return nudges.EXAMPLES[title][3]
     if title.startswith("Bring "):
         name = title[6:].removesuffix(" back to usual")
         return [f"Agree a limit for {name} this month, about {rupees(round(value))} less than now.",
