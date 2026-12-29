@@ -27,7 +27,7 @@ def stats(book: Book) -> dict:
     total = float(now.amount.sum())
     days = calendar.monthrange(book.today.year, book.today.month)[1]
     up = (cats - usual.reindex(cats.index).fillna(0)) if past else cats * 0
-    flex = up.drop(["Rent", "EMI", "Health", "Education"], errors="ignore")
+    flex = up.drop(["Rent", "EMI", "Health", "Education", "Other"], errors="ignore")
     flex = flex[flex > 0].sort_values(ascending=False)
     return {"e": e, "now": now, "month": month, "day": day, "days": days, "past": past,
             "cats": cats, "usual": usual, "up": flex, "budgets": budgets, "income": income,
@@ -70,7 +70,7 @@ def saved_card(book: Book) -> None:
     month = sum(v for _, v in savedby.counted(book, now))
     waiting = sum(a["value"] for a in savedby.chosen(book).values() if a["state"] == "follow" and not a["once"])
     with st.container(border=True):
-        st.metric("Khazanchi saved you, this month", rupees(round(month)))
+        st.metric("From steps you marked done, this month", rupees(round(month)))
         if waiting:
             st.caption(f"{rupees(round(waiting))} more when you finish what you accepted.")
         with st.expander("How?"):
@@ -102,7 +102,7 @@ def home(book: Book) -> None:
     a, b = st.columns(2)
     a.metric("Emergency cover", "-" if n["cover"] is None else f"{n['cover']:.1f} months")
     b.metric("Keep aside for big months", f"{rupees(round(n['aside'], -2))}/mo")
-    if st.button("Ask Khazanchi: can we buy it?", type="primary", width="stretch"):
+    if st.button("Can we buy it?", type="primary", width="stretch", key="ai-buy-home", icon=":material/auto_awesome:"):
         go("Ask")
     with st.expander("The year: money in and out"):
         st.line_chart(pd.DataFrame({"In": n["in"], "Out": n["out"]}))

@@ -376,9 +376,9 @@ def test_short_amounts(value, text):
 PAGE = """
 import streamlit as st
 from datetime import date
-from ui import explore
+from ui import hub
 from ui.common import Book
-explore.screen(Book(st.session_state.book_path, "t", date(2026, 12, 27), False))
+hub.track(Book(st.session_state.book_path, "t", date(2026, 12, 27), False))
 """
 
 
@@ -406,18 +406,17 @@ def set_reply(monkeypatch, **changes):
 
 
 def ask_page(at, text):
-    at.text_input[0].set_value(text).run()
-    return press(at, "Ask")
+    return at.text_input(key="track-text").set_value(text).run()
 
 
-def test_opens_with_a_picture_and_three_questions(at):
-    text = words(at)
-    assert "₹3,550" in text and "Groceries" in text and "ex-bars" in text
+def test_the_box_offers_three_questions_and_no_answer_yet(at):
     assert len([b for b in at.button if "example" in b.key]) == 3
+    assert "Khazanchi's answer" not in words(at)
 
 
 def test_an_example_and_the_filters_need_no_model(at):
     press(at, "Which month was the costliest?")
+    assert at.text_input(key="track-text").value == "Which month was the costliest?"
     assert "Nov is the highest month" in words(at) and box(at, "Time").value == "all"
     box(at, "Time").select("last_month").run()
     assert "₹1,650" in words(at)
@@ -428,6 +427,8 @@ def test_an_example_and_the_filters_need_no_model(at):
 
 
 def test_two_chosen_names_can_be_compared(at):
+    press(at, "Which month was the costliest?")
+    box(at, "Time").select("months3").run()
     box(at, "Person").select(A).run()
     box(at, "Person").select(R).run()
     box(at, "Compare").select("person").run()
@@ -439,14 +440,19 @@ def test_two_chosen_names_can_be_compared(at):
 def test_a_question_fills_the_filters(at, monkeypatch):
     set_reply(monkeypatch, shops=["Swiggy", "Amazon"], period="last_month")
     ask_page(at, "Swiggy and *Amazon* last month?")
-    text = words(at)
-    assert "₹400" in text and "shop called Amazon" in text and r"\*Amazon\*" in text
+    assert "₹400" in words(at) and "shop called Amazon" in words(at)
     assert box(at, "Shop").value == ["Swiggy"] and box(at, "Time").value == "last_month"
     monkeypatch.setattr(sarvam, "_chat", None)          # a correction calls nobody
     box(at, "Time").select("months3").run()
     assert "₹800" in words(at) and "shop called Amazon" not in words(at)
-    press(at, "Ask again")
-    assert at.text_input[0].value == ""
+
+
+def test_a_second_question_replaces_the_first(at, monkeypatch):
+    set_reply(monkeypatch, shops=["Swiggy"], period="last_month")
+    ask_page(at, "Swiggy last month?")
+    set_reply(monkeypatch, shops=["Blinkit"], period="last_month")
+    ask_page(at, "Blinkit last month?")
+    assert "₹1,000" in words(at) and box(at, "Shop").value == ["Blinkit"]
 
 
 def test_said_dates_can_be_changed(at, monkeypatch):
@@ -457,19 +463,24 @@ def test_said_dates_can_be_changed(at, monkeypatch):
     assert "₹300" in words(at) and not at.exception
 
 
-def test_an_off_topic_question_is_refused_with_two_or_more_examples(at, monkeypatch):
+def test_an_off_topic_question_is_refused(at, monkeypatch):
     set_reply(monkeypatch, refuse="advice")
     ask_page(at, "Which fund is good?")
-    assert "only answer from your entries" in words(at)
-    assert len([b for b in at.button if "example" in b.key]) == 2
-    assert "₹3,550" not in words(at) and not at.expander        # it would look like the reply
-    box(at, "Time").select("last_month").run()
-    assert "₹1,650" in words(at) and "only answer from" not in words(at)
-    press(at, "Ask")
-    assert "only answer from" in words(at)
-    set_reply(monkeypatch, shops=["Swiggy"])
-    ask_page(at, "Swiggy?")
-    assert "₹800" in words(at)
+    assert "do not give investment or loan advice" in words(at) and "Khazanchi's answer" not in words(at)
+
+
+@pytest.mark.parametrize("text", [
+    "Can we buy a phone for 40000?", "onnara latcham ku bike vaangalama?", "phone le sakte hain kya?",
+    "ஃபோன் வாங்கலாமா?", "Can we afford a trip?"])
+def test_a_question_about_buying_goes_to_its_own_page(at, text):
+    ask_page(at, text)                                  # no model call: the fixture forbids it
+    assert any(b.label == "Check if we can buy it" for b in at.button)
+
+
+@pytest.mark.parametrize("text", ["What did we buy last month?", "Swiggy la evvalavu?", "doodh pe kitna gaya?"])
+def test_a_question_about_the_past_is_not_buying(text):
+    from ui.explore import BUYING
+    assert not BUYING.search(text)
 
 
 def test_a_recording_is_read_once_without_a_tap(at, monkeypatch):
@@ -482,32 +493,34 @@ def test_a_recording_is_read_once_without_a_tap(at, monkeypatch):
         return json.dumps(explore.reply(refuse="advice")), "stop"
     monkeypatch.setattr(sarvam, "_chat", chat)
     at.run()
-    assert (len(heard), len(asked)) == (1, 1) and "only answer from" in words(at)
     at.run()
-    assert (len(heard), len(asked)) == (1, 1) and "only answer from" in words(at)
-    press(at, "Ask")                                    # a retry hears nothing twice
-    assert (len(heard), len(asked)) == (1, 2)
+    assert (len(heard), len(asked)) == (1, 1) and "investment or loan advice" in words(at)
     set_reply(monkeypatch, shops=["Blinkit"])
     ask_page(at, "Blinkit?")                            # typed text wins over a sent recording
-    assert "You asked: “Blinkit?”" in words(at) and len(heard) == 1
+    assert "on Blinkit" in words(at) and len(heard) == 1
 
 
-def test_a_broken_reply_leaves_the_filters(at, monkeypatch):
-    monkeypatch.setattr(sarvam, "_chat", lambda *a: ("sorry", "stop"))
-    ask_page(at, "hm?")
-    assert "could not read that question" in words(at) and "₹3,550" not in words(at)
+def test_a_failure_is_not_paid_for_again_until_the_family_asks(at, monkeypatch):
+    calls = []
 
     def down(*a):
+        calls.append(1)
         raise RuntimeError("down")
     monkeypatch.setattr(sarvam, "_chat", down)
-    press(at, "Ask")
-    assert "work without Sarvam" in words(at)
+    ask_page(at, "hm?")
+    before = len(calls)
+    at.run()
+    assert len(calls) == before and "did not answer" in words(at)
+    set_reply(monkeypatch, shops=["Swiggy"])
+    press(at, "Try again")
+    assert "on Swiggy" in words(at)
 
 
 def test_an_empty_book_says_what_comes_next(at, tmp_path):
     at.session_state["book_path"] = str(tmp_path / "empty.db")
     at.run()
-    assert not at.exception and "no expenses yet" in words(at) and not at.selectbox
+    ask_page(at, "Swiggy?")
+    assert not at.exception and "no expenses yet" in words(at)
 
 
 @pytest.mark.parametrize("text, rank", [
@@ -515,3 +528,13 @@ def test_an_empty_book_says_what_comes_next(at, tmp_path):
     ("யார் அதிகம் செலவு பண்றாங்க?", "most"), ("Swiggy last month", "")])
 def test_rank_is_read_from_the_words_too(text, rank):
     assert explore.said_rank(text) == rank
+
+
+def test_the_costliest_month_is_a_total_not_one_payment():
+    def said(text):
+        return explore.check(json.dumps(explore.reply(measure="largest", split="month")), TODAY,
+                             frame(), config.CATEGORIES, [A, R], text).query
+    q = said("Which month was the costliest?")
+    assert (q.measure, q.rank) == ("total", "most")
+    assert said("Which month had the largest payment?").measure == "largest"
+    assert said("The biggest purchase of each month").measure == "largest"

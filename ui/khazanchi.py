@@ -1,84 +1,62 @@
 """Ask Khazanchi: what the family's own history says. The family decides."""
 import calendar
-import hashlib
 
 import pandas as pd
 import streamlit as st
 
-from core import lang, kpi, ledger, question, sarvam
+from core import lang, kpi, question, sarvam
 from core.ledger import rupees
+from ui import explore
 from ui.common import Book, just_spoken, sarvam_call
 
-KINDS = ["Can we buy it?", "Where did it go?", "What if we cut?"]
+KINDS = ["Buy it?", "Where it went", "Cut it?"]
 
 
 def ask_box(book: Book, key: str) -> str:
     """Speak or type one question. Returns the latest one."""
     audio = st.audio_input("Speak your question", sample_rate=16000, key=f"{key}-audio")
-    just_spoken(audio, key)
-    if audio:
-        data = audio.getvalue()
-        mark = hashlib.sha256(data).hexdigest()
-        if st.session_state.get(f"{key}-mark") != mark:        # one recording is paid for once
-            if heard := sarvam_call(sarvam.transcribe, data, book=book):
-                st.session_state[f"{key}-mark"] = mark
-                st.session_state[f"{key}-text"] = heard
-    text = st.text_input("Or type it", key=f"{key}-text",
-                         placeholder="How much did we spend on food in October?").strip()
+    if just_spoken(audio, key):                                 # one recording is paid for once
+        heard = sarvam_call(sarvam.transcribe, audio.getvalue(), book=book)
+        if heard and heard.strip():
+            st.session_state[f"{key}-text"] = heard.strip()
+        elif heard is not None:
+            st.warning("I heard no words. Speak again, or type it.")
+    text = st.text_input("Or type it", key=f"{key}-text", max_chars=300,
+                         placeholder="Swiggy la pona maasam evvalavu?").strip()
     if text and not audio:
         lang.typed(text)
     return text
 
 
-def fill(found: dict) -> None:
+def fill(book: Book, text: str) -> None:
     """Put what the question said into the form, before the form is drawn."""
-    st.session_state["ask-kind"] = KINDS[{"buy": 0, "spend": 1, "cut": 2}[found["kind"]]]
-    if found["kind"] == "buy":
-        st.session_state["ask-what"] = found["item"]
-        st.session_state["ask-price"] = min(found["price"], 9_999_999)
-        if found["month"]:
-            st.session_state["ask-month"] = found["month"]
-
-
-def answer(book: Book, found: dict) -> None:
-    """A small dashboard for one question about spending."""
-    name, month = found["category"], found["month"]
-    rows = book.expenses[book.expenses.category == name] if name else book.expenses
-    months = rows.spent_on.str[:7]
-    by = rows.groupby(months).amount.sum().astype(float).sort_index().tail(12)
-    if by.empty:
-        st.info("I found no spends for that yet.")
+    found = question.read(text)
+    st.session_state["ask-kind"] = KINDS[2 if found["kind"] == "cut" else 0]
+    if found["kind"] == "cut":
         return
-    wanted = next((m for m in reversed(by.index) if int(m[5:]) == month), None) if month else by.index[-1]
-    if not wanted:
-        st.info(f"I have nothing for {calendar.month_name[month]}.")
-        return
-    label = f"{name or 'All spending'}, {calendar.month_name[int(wanted[5:])]} {wanted[:4]}"
-    usual = float(by.drop(wanted).mean()) if len(by) > 1 else 0.0
-    st.metric(label, ledger.rupees(round(by[wanted])),
-              f"{ledger.rupees(round(by[wanted] - usual))} against a usual month" if usual else None,
-              delta_color="inverse")
-    st.bar_chart(by)
-    top = rows[(months == wanted) & (rows.merchant != "")].groupby("merchant").amount.sum().nlargest(3)
-    for shop, value in top.items():
-        st.write(f"{shop}: {ledger.rupees(round(float(value)))}")
-    if usual and by[wanted] > usual:
-        st.info(f"Suggestion: bring this back to {ledger.rupees(round(usual))} to keep about "
-                f"{ledger.rupees(round(by[wanted] - usual))} a month.")
+    item, price = found["item"], found["price"]
+    context = {"categories": book.categories("expense"), "accounts": [], "members": book.members}
+    read = sarvam_call(sarvam.parse_expenses, text, book.today, book=book, **context)
+    if read and read.intent == "ask" and read.item:             # "onnara latcham" needs Sarvam
+        item, price = read.item, (read.rows[0].get("amount") if read.rows else 0) or price
+    st.session_state["ask-what"] = item
+    st.session_state["ask-price"] = int(min(price, 9_999_999))
+    if found["month"]:
+        st.session_state["ask-month"] = found["month"]
 
 
 def screen(book: Book) -> None:
-    st.subheader("Ask Khazanchi")
+    st.subheader("Can we buy it?")
     q = ask_box(book, "khz")
     if q and st.session_state.get("khz-done") != q:
         st.session_state["khz-done"] = q
-        fill(question.read(q))
-    if q:
-        found = question.read(q)
-        if found["kind"] == "spend":
-            answer(book, found)
-        elif found["kind"] == "buy" and not found["price"]:
-            st.info("Tell me the price too, or enter it below.")
+        st.session_state["khz-form"] = question.read(q)["kind"] == "cut" or explore.BUYING.search(q)
+        if st.session_state["khz-form"]:
+            fill(book, q)
+    if q and not st.session_state.get("khz-form") and explore.reply(book, "khz", q) != "other":
+        return
+    if q and st.session_state.get("khz-form") and not st.session_state.get("ask-price"):
+        st.info("Tell me the price too, or enter it below.")
     n = kpi.numbers(book)
     kind = st.segmented_control("Question", KINDS, key="ask-kind",
                                 label_visibility="collapsed") or KINDS[0]

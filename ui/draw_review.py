@@ -35,8 +35,8 @@ CSS = """
   box-shadow:0 0 0 2px var(--pane)}
 /* the player is above the tab bar and its fade, so its captions stay in view while the page moves */
 .st-key-player{position:fixed!important;z-index:100;inset-inline:0;margin-inline:auto;
-  inset-block-end:calc(86px + env(safe-area-inset-bottom));inline-size:min(100vw - 24px,32rem)!important;max-inline-size:none!important}
-.stMainBlockContainer:has(.st-key-player){padding-block-end:calc(360px + env(safe-area-inset-bottom))}
+  inset-block-end:calc(86px + var(--lift,0px) + env(safe-area-inset-bottom));inline-size:min(100vw - 24px,32rem)!important;max-inline-size:none!important}
+.stMainBlockContainer:has(.st-key-player){padding-block-end:calc(360px + var(--lift,0px) + env(safe-area-inset-bottom))}
 .spoken{outline:3px solid #3a74c9;outline-offset:3px}
 """
 

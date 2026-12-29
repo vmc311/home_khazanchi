@@ -5,11 +5,9 @@ import streamlit as st
 
 from core import db, ledger, plan
 from core.ledger import rupees
-from core import question
-from ui import dash, entries, khazanchi
+from ui import dash, draw_explore, entries, explore, khazanchi
 from ui import review as weekly
 from ui.common import Book, go
-
 
 
 def plan_page(book: Book) -> None:
@@ -64,26 +62,31 @@ def track(book: Book) -> None:
     view = st.segmented_control("Track view", ["Insights", "Entries"], default="Insights",
                                 key="track-view", label_visibility="collapsed") or "Insights"
     if view == "Insights":
-        with st.expander("Ask about your spending", expanded=True):
-            if q := khazanchi.ask_box(book, "track"):
-                found = question.read(q)
-                if found["kind"] == "spend":
-                    khazanchi.answer(book, found)
-                elif st.button("Open this in Ask Khazanchi", type="primary", width="stretch"):
-                    st.session_state["khz-text"] = q
-                    st.session_state.pop("khz-done", None)
-                    go("Ask")
+        st.html(draw_explore.CSS)
+        with st.container(key="ai-ask"):
+            with st.expander("Ask about your spending", icon=":material/auto_awesome:", expanded=True):
+                q = khazanchi.ask_box(book, "track")
+                if not q and not book.expenses.empty:
+                    explore.examples(book, "track")
+        if q and book.expenses.empty:
+            st.info("The book has no expenses yet. Log a few on the Talk page, then ask about them.")
+        elif q and explore.reply(book, "track", q) == "buy" and st.button(
+                "Check if we can buy it", type="primary", width="stretch"):
+            st.session_state["khz-text"] = q
+            st.session_state.pop("khz-done", None)
+            go("Ask")
         dash.insights(book)
     else:
         entries.screen(book)
 
 
 def improve(book: Book) -> None:
+    """The review with its voice comes first, then what to do about it."""
+    weekly.screen(book)
+    st.divider()
     dash.actions(book)
     if st.button("See deals", width="stretch", key="to-deals"):
         go("Deals")
-    st.divider()
-    weekly.screen(book)
 
 
 HOME = SimpleNamespace(screen=dash.home)

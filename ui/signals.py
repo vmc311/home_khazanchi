@@ -8,6 +8,7 @@ from html import escape
 
 from core.ledger import rupees
 from ui.parts import COIN, picture
+from ui.voice import SPARK_PATH
 
 # white on this blue has 4.6:1, and the badge has 3:1 on a light and on a dark pane
 UP = picture('<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#3a74c9"/>'
@@ -22,9 +23,15 @@ PAGE = picture('<svg viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="29
                '<path d="M12 24h16M12 29h10" stroke="#808086" stroke-width="2.500" stroke-linecap="round"/></svg>',
                'width="40" height="40"')
 
+# the mark of Sarvam's work: only where a model heard, read or speaks, never on a sum by Python
+SPARK = picture(f'<svg viewBox="0 0 24 24"><path d="{SPARK_PATH}" fill="#E0A11C"/></svg>', 'width="16" height="16"')
+
 KINDS = {"extra": (UP, "Extra"), "deal": (TAG, "Deal"), "win": (COIN, "Win"), "bill": (PAGE, "Bill")}
 
 CSS = """
+.ai{display:flex;align-items:center;gap:7px;font-size:.9375rem;font-weight:600;line-height:1.3;color:var(--muted)}
+.ai img{flex:none;inline-size:16px;block-size:16px}
+.ai strong{color:var(--ink);font-weight:700}
 .sig-top{display:flex;align-items:center;gap:10px}
 .sig-top img{inline-size:36px;block-size:36px;flex:none}
 .sig-kind{font-size:.9375rem;font-weight:650;color:var(--muted)}
@@ -46,6 +53,14 @@ CSS = """
 .got b{grid-row:1/3;grid-column:3;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
 .got small{grid-column:2}
 """
+
+
+def ai(words: str) -> str:
+    """A quiet line that says: Sarvam did this."""
+    return f'<div class="ai">{SPARK}<span>{escape(words)}</span></div>'
+
+
+POWERED = f'<div class="ai by">{SPARK}<span>Powered by <strong>Sarvam</strong></span></div>'
 
 
 def top(kind: str, word: str = "") -> str:

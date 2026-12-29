@@ -61,7 +61,7 @@ INTENT_RULES = (
     "to write, add, change or invent something is other. "
 )
 SPEECH_RULES = (
-    "The user speaks Tamil, Hindi or English, often mixed, and Tamil may be in Latin script. "
+    "The user speaks Tamil, Hindi, Kannada or English, often mixed, and Tamil or Kannada may be in Latin script. "
     "Number words are amounts: 'aayirathu irunooru' is 1200, 'onnara latcham' is 150000. "
     "If the user corrects an amount ('illa illa', 'no no'), keep only the corrected one. "
     "Leave out money that is not paid yet, and orders that did not happen. "
@@ -230,6 +230,8 @@ def parse_expenses(text: str, today: date, bill: bool = False, categories=None,
                          max_tokens, "read")
         result = clean(raw, today, categories, bill)
         if end != "length" and result.status != "failed":
+            if result.status == "none" and max_tokens == 2000 and not bill and re.search(r"\d", text):
+                continue               # an amount was said, but the list is empty: ask once more
             if not bill:
                 name_shops(result.rows, text)
             return result
@@ -311,6 +313,8 @@ def clean(raw: str, today: date, categories=None, bill: bool = False) -> ParseRe
             spent_on = date.fromisoformat(item.get("spent_on", ""))
         except (TypeError, ValueError):
             spent_on = today
+        if 358 <= (today - spent_on).days <= 366:       # "yesterday", with the wrong year
+            spent_on = max(spent_on + timedelta(days=365), today - timedelta(days=7))
         try:
             fee = round(float(item.get("fee") or 0), 2)
         except (TypeError, ValueError):

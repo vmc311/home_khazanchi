@@ -6,16 +6,16 @@ from dataclasses import dataclass, field
 
 from core import sarvam
 
-LANGUAGES = ("Tamil", "Hindi", "English")
+LANGUAGES = ("Tamil", "Hindi", "Kannada", "English")
 MOST_MEMBERS, MOST_LETTERS, MOST_MONTHS, MOST_AMOUNT = 6, 30, 120, 9_999_999
 PARTS = ("members", "goal_name", "goal_amount", "goal_months")
 # Words that a model can return as a "name" when nobody said one.
 NOT_NAMES = {"i", "me", "my", "myself", "we", "us", "you", "he", "she", "family", "our family",
              "wife", "husband", "my wife", "my husband", "partner", "unknown", "none", "user"}
 TIME = (r"year|yr|month|varu[sd]|varsh|maa?(?:s|d|t|th|dh)a|saal|mahin|mahee|"
-        r"வருட|வருஷ|ஆண்டு|மாத|மாச|साल|वर्ष|महीन")
+        r"tingal|வருட|வருஷ|ஆண்டு|மாத|மாச|ತಿಂಗಳ|ವರ್ಷ|साल|वर्ष|महीन")
 AMOUNT = (r"hundred|thousand|lakh|\blacs?\b|latch|laksh|crore|\bkodi|karod|noo?ru|aayir|ayir|"
-          r"hazaa?r|\bsau\b|நூறு|நூற்|ஆயிர|லட்ச|கோடி|हज़ार|हजार|लाख|सौ|करोड़|"
+          r"hazaa?r|\bsau\b|saa?vira|ನೂರ|ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ|நூறு|நூற்|ஆயிர|லட்ச|கோடி|हज़ार|हजार|लाख|सौ|करोड़|"
           rf"\d(?![\d,.]*[\s-]*(?:{TIME}))")
 # Five digits in a name can be a part of an account or card number.
 LONG_NUMBER = re.compile(r"(?:\d[\s-]?){5}")
@@ -42,7 +42,7 @@ RULES = (
     "one goal, keep the first. goal_amount: the total they need for this goal, not the salary. "
     "goal_time and time_unit: when they need it. Copy the number and the unit. Do no sums. "
     "Never invent a name, an amount or a time. Use an empty string, an empty list or 0 instead. "
-    "The user speaks Tamil, Hindi or English, often mixed, and Tamil may be in Latin script. "
+    "The user speaks Tamil, Hindi, Kannada or English, often mixed, and Tamil or Kannada may be in Latin script. "
     "'aayirathu irunooru' is 1200. 'onnara latcham' is 150000. 'oru varusham' is 1 year. "
     "'onnara varusham' is 1.5 years. 'aaru maasam' is 6 months. If the user corrects "
     "a value ('illa illa', 'no no'), keep only the corrected one. "

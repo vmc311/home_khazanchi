@@ -7,7 +7,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import config
-from core import books, db, home, sarvam, store
+from core import books, db, guide, home, sarvam, store
 from tests.test_app import field, press, show, words
 
 FULL = {"members": ["Asha", "Rahul"], "language": "Tamil", "goal_name": "School fund",
@@ -165,7 +165,7 @@ def test_typed_talk_to_saved_profile(new, monkeypatch):
         "space": "Asha and Rahul", "members": ["Asha", "Rahul"], "cut": 15,
         "moment": "After dinner", "language": "Tamil",
         "goal": {"name": "School fund", "target": 60000, "saved": 0, "months": 24}}
-    assert new.session_state["page"] == "Log" and "keeps count" in words(new)
+    assert new.session_state["page"] == "Log" and "Today so far" in words(new)
     assert "Asha and Rahul" in new.toast[0].value
     for what in ("talk", "heard", "skipped"):
         assert f"welcome-{what}-{path(new)}" not in new.session_state
@@ -260,27 +260,23 @@ def test_names_are_only_text(new, monkeypatch):
 
 def test_first_screen_has_two_ways_in(fresh):
     text = words(fresh)
-    assert choices(fresh) and not landing(fresh) and "keeps count" in text
+    assert choices(fresh) and not landing(fresh) and "Powered by" in text
     assert not fresh.text_input and "Demo family" not in text
     assert [(b.label, b.proto.type) for b in fresh.button] == [
-        ("Try it", "primary"), ("Start our book", "tertiary")]
+        ("Try the demo", "primary"), ("Watch how it works", "secondary"),
+        ("Start our book", "tertiary")]
     press(fresh, "Start our book")
     assert landing(fresh) and not choices(fresh)
     assert choices(visit_again(fresh))                  # not finished, so it is still a first visit
 
 
-def test_first_screen_shows_one_worked_example(monkeypatch, fresh):
-    def no_call(*a, **k):
-        raise AssertionError("The example must not call Sarvam")
-    monkeypatch.setattr(sarvam, "_chat", no_call)
-    text = words(ran(fresh))
-    for word in ("auto", "80", "Swiggy", "450"):
-        assert f"<mark>{word}</mark>" in text
-    for name, kind, amount in (("Auto", "Transport", "₹80"), ("Swiggy", "Restaurants", "₹450")):
-        assert f"<strong>{name}</strong><b>{amount}</b><small>{kind}</small>" in text
-        assert config.ICONS[kind] in text
-    assert text.index("For example") < text.index("<mark>") < text.index("It notices extra spending")
-    assert db.load(path(fresh)).empty                   # it is not the visitor's own data
+def test_the_guide_opens_with_its_voice(fresh):
+    """The sound is a file in the repo, so a visitor costs nothing."""
+    for code, lines in guide.LINES.items():
+        assert len(lines) == len(guide.SCENES)
+        assert all(guide.clip(code, i) for i in range(len(lines)))
+    press(fresh, "Watch how it works")
+    assert not fresh.exception and "Voice by Sarvam Bulbul" in words(fresh)
 
 
 def test_example_is_only_on_the_first_screen(fresh):
@@ -290,7 +286,7 @@ def test_example_is_only_on_the_first_screen(fresh):
 
 
 def test_look_at_the_demo_and_come_back(fresh):
-    press(fresh, "Try it")
+    press(fresh, "Try the demo")
     assert not choices(fresh) and fresh.session_state["page"] == "Log"
     press(fresh, "Leave the demo")
     assert choices(fresh)
@@ -299,7 +295,7 @@ def test_look_at_the_demo_and_come_back(fresh):
 def test_a_skip_is_remembered(fresh):
     press(fresh, "Start our book")
     press(fresh, "Log an expense first")
-    assert "keeps count" in words(fresh) and "only key" in fresh.toast[0].value
+    assert "Today so far" in words(fresh) and "only key" in fresh.toast[0].value
     assert store.load_profile(path(fresh)) is None
     again = visit_again(fresh)
     assert not landing(again) and not choices(again)

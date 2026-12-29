@@ -1,39 +1,27 @@
 """The Sunday review. It opens only when the book has enough entries."""
-import importlib.util
 from datetime import date, timedelta
 
 import streamlit as st
 
 from core import db, ledger, review, speech, lang
 from core import facts as told
-from ui import draw_review, parts, player, question
+from ui import draw_review, parts, player, question, voice
 from ui.common import Book, go, plain
 
 state = st.session_state
-PARTS = ("This week", "Explore")
 
 
 def voice_button(label: str, script: str, key: str, book: Book | None = None) -> None:
     """Speak only after a tap, because other people may be in the room."""
     if st.button(label, key=key, icon=":material/volume_up:"):
         if sound := player.clip(script, book):
-            st.audio(sound, format="audio/mp3", autoplay=True)
+            voice.say(sound, key)
         else:
             st.caption("You can read it on the screen.")
 
 
 def screen(book: Book) -> None:
-    """Two parts: the finished week, and the family's own questions about all months."""
-    part = st.segmented_control("Part of the review", PARTS, default=PARTS[0], key="review-part",
-                                label_visibility="collapsed") or PARTS[0]
-    if part == PARTS[0]:
-        this_week(book)
-    elif importlib.util.find_spec("ui.explore"):
-        from ui import explore
-        explore.screen(book)
-
-
-def this_week(book: Book) -> None:
+    """The finished week. Questions about all months are on Track."""
     if left := book.days_to_insights:
         have = review.FULL_WEEK - left
         st.subheader("First, fill the book")

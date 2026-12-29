@@ -542,7 +542,7 @@ RULES = (
     "each as a singular English word. Then also fill the nearest category, if there is one. "
     "Petrol, medicine, food, rent, electricity and cabs are whole categories, so they are no "
     "items. "
-    "The user speaks Tamil, Hindi or English, often mixed, and Tamil may be in Latin script. "
+    "The user speaks Tamil, Hindi, Kannada or English, often mixed, and Tamil or Kannada may be in Latin script. "
     "'evvalavu' and 'kitna' are how much. 'ethana thadava' is how many times. 'yaaru' is who. "
     "'ethuku' and 'edhula' are on what. "
     "'indha maasam' and 'is mahine' are this month. "
@@ -651,10 +651,14 @@ def check(raw: str, today: date, entries: pd.DataFrame, categories: list[str],
         cats, groups = [], []
     people = named_people(many("people"), entries, members, notes)
     split = one("split", SPLITS, "")
+    measure, rank = one("measure", MEASURES, "total"), one("rank", ("most", "least"), "")
+    if split in TIMES and measure == "largest" and re.search(
+            rf"\bwhich {split}\b(?!.*\b(payment|purchase|entry|bill|single))", text, re.I):
+        measure, rank = "total", rank or "most"        # the costliest month, not its largest payment
     period, first, last = said_period(data, today, split, notes)
-    q = Query(one("measure", MEASURES, "total"), split, period, first, last, kind, tuple(cats),
+    q = Query(measure, split, period, first, last, kind, tuple(cats),
               tuple(groups), tuple(shops), tuple(people), tuple(items), "",
-              one("rank", ("most", "least"), "") or said_rank(text))
+              rank or said_rank(text))
     return Asked("ok", with_compare(q, one("compare", ("before", "each"), ""), entries, today), notes)
 
 

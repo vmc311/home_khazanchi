@@ -383,3 +383,11 @@ Real liquid glass, which bends the page behind it, needs `@moerat/liquid-glass` 
 | Atmospheric Glass, unzoid Liquid Glass | Glass tab bar, soft shadow, 8px grid | Glass on one part only |
 | web.dev Learn Design | Fluid type, touch targets, themes, focus, safe areas | The 4.5:1 contrast and 48px target are our numbers |
 
+## The spark: how the app shows Sarvam
+
+- One mark, a four-pointed star in the gold of the coin. It is ours. Never a logo of another company.
+- It stands only where a Sarvam model hears, reads or speaks. A sum by Python gets no spark.
+- **Listening:** rings leave the coin. **Thinking:** the spark breathes and light runs over the words.
+  **Speaking:** the spark moves with the real loudness of the voice.
+- It is small and quiet: 16px next to a line, one to a card. With reduced motion, it stands still.
+- "Powered by Sarvam" is text under the name of the app, on each page.

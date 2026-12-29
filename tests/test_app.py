@@ -33,6 +33,8 @@ def field(kind, label):
 
 
 def show(at, page):
+    if page == "Entries":                               # they are the second part of Track
+        at.session_state["track-view"] = "Entries"
     at.session_state["goto"] = page
     at.run()
     assert not at.exception, at.exception
@@ -59,7 +61,7 @@ def say(at, monkeypatch, rows, status="ok", intent="log", item=""):
 
 
 def test_opens_on_the_log_with_no_setup(app):
-    assert "keeps count" in words(app)
+    assert "Today so far" in words(app)
 
 
 def test_voice_save_opens_the_entries(app, monkeypatch):
@@ -81,7 +83,7 @@ def test_missing_amount_stops_the_save(app, monkeypatch):
     press(app, "Save")
     assert "Fill in: amount" in words(app)
     press(app, "Cancel")
-    assert "keeps count" in words(app)
+    assert "Today so far" in words(app)
 
 
 def test_the_check_shows_what_was_understood(app, monkeypatch):

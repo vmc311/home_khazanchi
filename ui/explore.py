@@ -1,5 +1,5 @@
-"""Explore: the family asks its own entries by voice, by text or with the filters."""
-import hashlib
+"""The answer to a question about spending. The box for the question is in ui/khazanchi.py."""
+import re
 from dataclasses import replace
 from datetime import date
 
@@ -9,59 +9,11 @@ import config
 from core import explore, sarvam
 from core.explore import FIELDS, Query
 from core.ledger import rupees
-from ui import draw_explore
-from ui.common import Book, just_spoken, plain, sarvam_call
+from ui import draw_explore, signals
+from ui.common import Book, plain, sarvam_call
 
 state = st.session_state
 MOST_ENTRIES = 30
-ONLY = "I can only answer from your entries. For example, ask:"
-
-
-def screen(book: Book) -> None:
-    now = state.get("explore")
-    if not now or now["path"] != book.path:         # another book starts again
-        now = state.explore = {"path": book.path, "query": Query(), "turn": 0, "said": "",
-                               "notes": [], "asking": True, "refused": ""}
-    st.html(draw_explore.CSS)
-    if book.expenses.empty:
-        st.info("The book has no expenses yet. Log a few on the Talk page, then ask about them.")
-        return
-    top, first, middle, last = (st.container() for _ in range(4))
-    with top:
-        if now["asking"]:
-            ask(book, now)
-        else:
-            asked(now)
-    with middle:                                    # read first, but drawn below a new answer
-        query = filters(book, now)
-    if query != now["query"]:                       # a tap on a filter needs no model
-        now.update(query=query, notes=[], said="" if now["asking"] else now["said"])
-        if now["refused"]:                          # the message above is old now
-            now["refused"] = ""
-            st.rerun()
-    if now["refused"]:                              # an old answer would look like the reply
-        return
-    result = explore.ask_book(book.entries, query, book.today)
-    with last if now["asking"] else first:
-        answer(now, result)
-    with last:
-        details(result)
-
-
-def asked(now: dict) -> None:
-    with st.container(key="explore-more", horizontal=True, vertical_alignment="center"):
-        st.caption(f"You asked: “{plain(now['said'])}”" if now["said"] else "Your own view")
-        if st.button("Ask again", icon=":material/mic:"):
-            now.update(asking=True, turn=now["turn"] + 1)
-            st.rerun()
-
-
-# ---- the question ----
-
-def show(now: dict, query: Query, said: str, notes: list[str]) -> None:
-    """A new query. New keys, so that the filters show what was understood."""
-    now.update(query=query, said=said, notes=notes, asking=False, refused="",
-               turn=now["turn"] + 1)
 
 
 def sayings(book: Book) -> list[tuple[str, Query]]:
@@ -82,70 +34,78 @@ def sayings(book: Book) -> list[tuple[str, Query]]:
     return out
 
 
-def examples(book: Book, now: dict, key: str, count: int = 3) -> None:
-    with st.container(key="explore-examples", horizontal=True):
-        for i, (text, query) in enumerate(sayings(book)[:count]):
-            st.button(plain(text), key=f"{key}example{i}", on_click=show,
-                      args=(now, query, text, []))
+# "can we buy it" in the ways that families say it; "what did we buy" is a question about the past
+BUYING = re.compile(
+    r"\b(?:can|could|should|shall|may) (?:we|i)\b.*\b(?:buy|afford|get|purchase|order)\b|\bafford\b|vaanga?l[ao]a?m|"
+    r"vaanganum|\ble (?:sakt|le|lu|loon)|kharid\w* (?:sakt|le|lu|na)|வாங்கலாம|வாங்கணும|ले सकत|ले लें|"
+    r"ख़?रीद\w* सकत|खरीदना|खरीद लें|\btago(?:l+a)?bahud|ತಗೋಬಹುದ|ತಗೊಳ್ಳಬಹುದ|ಖರೀದಿಸಬಹುದ|ಖರೀದಿ ಮಾಡಬಹುದ", re.IGNORECASE)
+NO = {"advice": "I can show what you spent. I do not give investment or loan advice.",
+      "forecast": "I can only answer about money that is in your book already."}
 
 
-def ask(book: Book, now: dict) -> None:
-    key = f"explore-{now['turn']}-"
-    audio = st.audio_input("Tap the coin and ask about your spending", sample_rate=16000,
-                           key=f"{key}audio")
-    spoken = just_spoken(audio, "explore")
-    under = st.container()                          # the wait shows under the coin
-    typed = st.text_input("Or type it", placeholder="Last month petrol evvalavu?", max_chars=300,
-                          key=f"{key}typed").strip()
-    tapped = st.button("Ask", type="primary", width="stretch", key=f"{key}ask")
-    below = st.empty()                              # the old examples go before the wait starts
-    if tapped or spoken:
-        with under:
-            send(book, now, audio if spoken or not typed else None, typed)
-    if now["refused"] == "other":
-        with below.container():
-            st.info(ONLY)
-            examples(book, now, key, 2)
-    elif not audio and not typed and not now["said"]:
-        with below.container():
-            examples(book, now, key)
+def read(book: Book, key: str, text: str) -> dict:
+    """What the question asks for. Sarvam reads each question once."""
+    name = f"{key}-asked"
+    now = state.get(name)
+    if now and (now["said"], now["path"]) == (text, book.path):
+        return now
+    now = {"said": text, "path": book.path, "status": "buy", "why": "", "query": Query(), "notes": []}
+    if not BUYING.search(text):
+        asked = sarvam_call(explore.parse_question, text, book.today, book.entries,
+                            book.categories("expense"), book.members, book=book)
+        now["status"] = asked.status if asked else "down"
+        if asked:
+            now.update(why=asked.why, query=asked.query, notes=asked.notes)
+    return keep(name, now)
 
 
-def send(book: Book, now: dict, audio, typed: str) -> None:
-    """One recording or one typed line. A new recording comes here without a tap."""
-    if not audio and not typed:
-        st.warning("Speak or type a question first.")
-        return
-    now["refused"] = "unread"                       # until there is a query
-    if words := heard(book, audio) if audio else typed:
-        understand(book, now, words)
+def keep(name: str, now: dict) -> dict:
+    """New keys for the filters, so that they show what was understood."""
+    state["explore-turn"] = now["turn"] = state.get("explore-turn", 0) + 1
+    state[name] = now
+    return now
 
 
-def heard(book: Book, audio) -> str:
-    data = audio.getvalue()
-    key = f"explore-heard-{hashlib.sha256(data).hexdigest()}"
-    if key not in state:                            # one recording is paid for once
-        text = sarvam_call(sarvam.transcribe, data, book=book)
-        if text is None:
-            return ""
-        state[key] = text.strip()
-    if not state[key]:
-        st.warning("I heard no words. Speak again, or type it.")
-    return state[key]
-
-
-def understand(book: Book, now: dict, words: str) -> None:
-    asked = sarvam_call(explore.parse_question, words, book.today, book.entries,
-                        book.categories("expense"), book.members, book=book)
-    if asked is None:                               # sarvam_call has shown why
-        st.caption("The filters below work without Sarvam.")
-    elif asked.status == "failed":
-        st.warning("I could not read that question. Say it in another way, or use the filters.")
-    elif asked.status == "other":
-        now["refused"] = "other"
-    else:
-        show(now, asked.query, words, asked.notes)
+def reply(book: Book, key: str, text: str) -> str:
+    """The answer below the box. Returns "buy" if the family asks about something to buy."""
+    now = read(book, key, text)
+    status = now["status"]
+    if status == "buy":
+        return status
+    if status == "ok":
+        first, middle, last = (st.container() for _ in range(3))
+        with middle:                                # read first, but drawn below the answer
+            query = filters(book, now)
+        if query != now["query"]:                   # a tap on a filter needs no model
+            now.update(query=query, notes=[])
+        result = explore.ask_book(book.entries, query, book.today)
+        with first:
+            answer(now, result)
+        with last:
+            details(result)
+        return status
+    if status == "other":
+        st.info(NO.get(now["why"], "I can only answer from your entries. Ask about a shop, a person or a month."))
+        return status
+    st.warning("I could not read that question. Say it in another way." if status == "failed"
+               else "Sarvam did not answer.")
+    if st.button("Try again", key=f"{key}-again"):
+        state.pop(f"{key}-asked", None)
         st.rerun()
+    return status
+
+
+def pick(book: Book, key: str, text: str, query: Query) -> None:
+    """A tapped example. Its query is ready, so it calls nobody."""
+    state[f"{key}-text"] = text
+    keep(f"{key}-asked", {"said": text, "path": book.path, "status": "ok", "why": "", "query": query,
+                          "notes": []})
+
+
+def examples(book: Book, key: str) -> None:
+    with st.container(key="explore-examples", horizontal=True):
+        for i, (text, query) in enumerate(sayings(book)):
+            st.button(plain(text), key=f"{key}-example{i}", on_click=pick, args=(book, key, text, query))
 
 
 # ---- the filters ----
@@ -238,9 +198,10 @@ def understood(q: Query) -> str:
 # ---- the answer ----
 
 def answer(now: dict, a: explore.Answer) -> None:
-    for note in now["notes"]:
-        st.caption(plain(note))
     with st.container(key="pane-explore"):
+        st.html(signals.ai("Khazanchi's answer"))
+        for note in now["notes"]:
+            st.caption(plain(note))
         st.html(draw_explore.sentence(a))
         if picture := draw_explore.chart(a, config.ICONS):
             st.html(picture)

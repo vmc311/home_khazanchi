@@ -194,10 +194,8 @@ def test_open_stay_and_go_back(app, part, there):  # noqa: F811
 def test_the_tab_opens_the_overview_again(app):  # noqa: F811
     show(demo(app), "Goal")
     press(app, "Savings and loans")
-    app.session_state["page"] = "Deals"                 # a tap on the bar
-    app.run()
-    app.session_state["page"] = "Goal"
-    app.run()
+    show(app, "Deals")
+    show(app, "Goal")
     assert "Open goal" in labels(app) and "Back to overview" not in labels(app)
 
 

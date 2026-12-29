@@ -27,7 +27,7 @@ def test_an_example_only_fills_the_field(visitor, monkeypatch):
     assert visitor.session_state["page"] == "Log"
     for sentence in demo.SAY:
         press(visitor, sentence)
-        assert field(visitor.text_input, "Or type it").value == sentence
+        assert field(visitor.text_input, "Text").value == sentence
     assert not calls and "drafts" not in visitor.session_state
 
 
@@ -43,7 +43,7 @@ def test_the_tapped_example_is_what_sarvam_reads(visitor, monkeypatch):
     assert heard == [demo.SAY[0]]
     press(visitor, "Cancel")
     press(visitor, demo.SAY[1])                   # a new form has a new field
-    assert field(visitor.text_input, "Or type it").value == demo.SAY[1]
+    assert field(visitor.text_input, "Text").value == demo.SAY[1]
 
 
 def test_an_example_replaces_a_recording(visitor):
@@ -195,7 +195,7 @@ def test_the_week_and_the_bills_are_on_entries(visitor):
 def test_entries_answer_one_question(visitor):
     show(visitor, "Entries")
     text = words(visitor)
-    assert "Where did our money go?" in text and "Largest: Rent ₹22,000" in text
+    assert "Where did our money go?" in text and "Largest: Family ₹36,000" in text
     before = sum((b.key or "").startswith("row-") for b in visitor.button)
     visitor.text_input(key="find").set_value("Zomato").run()
     assert "Only the entries that match" in words(visitor)

@@ -3,10 +3,12 @@ import re
 
 import streamlit as st
 
-NAMES = {"ta": "Tamil", "hi": "Hindi", "en": "English"}
-VOICES = {"hi": "aditya_hi_conversational", "en": "aditya_hi_conversational"}      # Tamil: config.TTS_VOICE
+NAMES = {"ta": "Tamil", "hi": "Hindi", "kn": "Kannada", "en": "English"}
+VOICES = {"hi": "aditya_hi_conversational", "kn": "chetan_kn_conversation",
+          "en": "aditya_hi_conversational"}      # Tamil: config.TTS_VOICE
 HINGLISH = r"\b(ka|ke|ki|mein|diya|diye|kharch|kitna|hai|liya|kharida|kiya|aaj|kal|rupaye|doodh|sabzi)\b"
 TANGLISH = r"\b(ku|la|vaangalama|vaanganum|evlo|paal|kaaikari|naan|innaiku)\b"
+KANGLISH = r"\b(ge|eshtu|estu|ivattu|ivat|ninne|haalu|tarakari|kottu|kotte|maadide|maadidvi|kharchaytu|tagonde|tagobahuda|tagolbahuda|beku)\b"
 ENGLISH = r"\b(how|what|can|did|spent|paid|bought|the|we|for|on)\b"
 
 
@@ -26,7 +28,9 @@ def heard(code) -> None:
 
 def typed(text: str) -> None:
     low = text.lower()
-    if re.search("[\u0900-\u097f]", text) or re.search(HINGLISH, low):
+    if re.search("[\u0c80-\u0cff]", text) or re.search(KANGLISH, low):
+        heard("kn")
+    elif re.search("[\u0900-\u097f]", text) or re.search(HINGLISH, low):
         heard("hi")
     elif re.search("[\u0b80-\u0bff]", text) or re.search(TANGLISH, low):
         heard("ta")

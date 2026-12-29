@@ -1,5 +1,4 @@
 """The spoken review with captions. Each line is one clip, so the captions need no guessed times."""
-import base64
 import hashlib
 from pathlib import Path
 
@@ -10,6 +9,7 @@ from core import sarvam, lang
 from ui import signals
 from ui.common import Book, sarvam_call
 from ui.parts import COIN
+from ui.voice import ORB_CSS, VOICE_JS, as_url
 
 state = st.session_state
 DEMO_AUDIO = Path(__file__).parent.parent / "assets" / "audio"
@@ -19,7 +19,7 @@ CARDS = {"win": (COIN, "pane-win"), "extra": (signals.UP, "pane-hero"), "step": 
 # The place of the player on the page, and .spoken for its cards, are in ui/draw_review.py.
 HTML = """
 <section class="box" aria-label="Spoken review">
-  <div class="now"><span class="card" aria-hidden="true"></span>
+  <div class="now"><span class="orb" aria-hidden="true"><span class="card"></span></span>
     <div aria-live="off"><p class="ta" lang="ta"></p><p class="en"></p></div></div>
   <p class="note" role="status"></p>
   <ol class="lines" hidden></ol>
@@ -32,7 +32,7 @@ HTML = """
   </div>
 </section>
 """
-CSS = """
+CSS = ORB_CSS + """
 :host{display:block}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -41,7 +41,9 @@ CSS = """
 .now{display:flex;gap:14px;align-items:flex-start;min-block-size:7.5rem}
 .now>div{flex:1;min-inline-size:0}
 .card:empty{display:none}
-.card img{display:block;inline-size:36px;block-size:36px}
+.now .orb{inline-size:52px;block-size:52px;margin:4px}
+.card{position:absolute;inset-block-end:-6px;inset-inline-end:-6px}
+.card img{display:block;inline-size:24px;block-size:24px}
 p{margin:0;overflow-wrap:anywhere}
 .ta{font-size:1.25rem;font-weight:600;line-height:1.6;letter-spacing:0}
 .en{font-size:1rem;line-height:1.45;color:var(--muted);margin-block-start:4px}
@@ -63,12 +65,13 @@ button{font:600 .9375rem/1.3 inherit;font-family:inherit;color:var(--ink);backgr
 .lines small{display:block;font-size:.9375rem;color:var(--muted);line-height:1.4}
 button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 """
-JS = """
+JS = VOICE_JS + """
 const players = new WeakMap();
 
 function make(root, send) {
   const q = s => root.querySelector(s), box = q('.box'), sound = new Audio();
   const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const rest = pulse(q('.orb'), sound);
   let id = null, lines = [], at = 0, playing = false, timer = 0, lit = null;
 
   const light = () => {
@@ -144,7 +147,7 @@ function make(root, send) {
     q('.all').setAttribute('aria-expanded', q('.lines').hidden);
     captions();
   };
-  const stop = () => { playing = false; halt(); lit?.classList.remove('spoken'); lit = null; };
+  const stop = () => { playing = false; halt(); rest(); lit?.classList.remove('spoken'); lit = null; };
   q('.close').onclick = () => { stop(); send('closed', true); };
 
   return {stop, load(data) {
@@ -218,8 +221,8 @@ def listen(label: str, lines: list[dict], key: str, book: Book) -> None:
 def draw(lines: list[dict], now: dict, start: bool) -> None:
     def row(line: dict, sound: bytes | None) -> dict:
         icon, card = CARDS.get(line["card"], ("", ""))
-        return {"ta": sarvam.localise(line["ta"]) if sound else line["ta"], "en": line["en"], "icon": icon, "key": card, "sound": sound and
-                f"data:audio/mpeg;base64,{base64.b64encode(sound).decode()}"}
+        return {"ta": sarvam.localise(line["ta"]) if sound else line["ta"], "en": line["en"], "icon": icon, "key": card,
+                "sound": sound and as_url(sound)}
     # made here and not at import, because a component belongs to the server that runs now
     player = st.components.v2.component("review_player", html=HTML, css=CSS, js=JS)
     with st.container(key="player"):

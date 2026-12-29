@@ -12,6 +12,7 @@ import httpx
 import pytest
 from sarvamai import SarvamAI
 
+import config
 from core import sarvam
 
 
@@ -66,6 +67,6 @@ def test_requests_pass_the_sdk(server):
     assert [x["call"] for x in lines] == ["hear", "read", "word", "speak"]
     assert lines[0]["rupees"] == pytest.approx(0.049)
     form = server[0].content
-    assert b"saaras:v4" in form and b"ta-IN" in form and b"Swiggy" in form
+    assert b"saaras:v4" in form and config.STT_LANGUAGE.encode() in form and b"Swiggy" in form
     assert json.loads(server[1].content)["model"] == "sarvam-105b"
     assert json.loads(server[3].content)["speaker"] == "gokul_ta_narration"

@@ -112,9 +112,9 @@ def test_the_cards_of_the_player_exist():
 def test_explore_opens_for_a_new_book(app):  # noqa: F811
     show(app, "Review")
     assert "First, fill the book" in words(app)
-    app.session_state["review-part"] = "Explore"
+    app.session_state["goto"] = "Entries"               # the questions are on Track
     app.run()
-    assert not app.exception and "First, fill the book" not in words(app)
+    assert not app.exception and any(t.key == "track-text" for t in app.text_input)
 
 
 def test_no_leak_word_is_left_on_the_page(app):  # noqa: F811

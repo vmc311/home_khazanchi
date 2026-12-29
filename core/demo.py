@@ -106,7 +106,8 @@ def year_rows(today: date) -> list[dict]:
             # the five recent weeks bring their own small daily spends
             if when >= recent and r["category"] in ("Restaurants", "Groceries", "Transport", "Shopping"):
                 continue
-            out.append((when, int(r["amount"]), r["category"], r["merchant"],
+            out.append((when, int(r["amount"]), r["category"],
+                        "" if r["category"] == "Other" else r["merchant"],     # fillers, not names
                         "Rahul" if r["category"] in ("Fuel", "EMI", "Salary") else "Asha"))
     return out
 

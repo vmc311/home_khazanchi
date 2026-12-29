@@ -7,7 +7,7 @@ import streamlit as st
 
 import config
 from core import books, db, home, ledger, sarvam
-from ui import hub, parts, signals, theme
+from ui import guide, parts, signals, theme
 from ui.common import DEMO, Book, go, just_spoken, plain, sarvam_call
 from ui.log import PROMISE
 
@@ -15,25 +15,6 @@ state = st.session_state
 MOMENT = "After dinner"             # the same start value as the form behind the icon
 KEEP_LINK = ("Keep the link of this page. It is the only key to your book. "
              "Anyone who has the link can open the book.")
-SENTENCE = "auto ku 80, Swiggy la 450"
-EXAMPLE = [("Auto", "Transport", 80), ("Swiggy", "Restaurants", 450)]
-# tight, so that both buttons show on a phone without a scroll; the steps land one after the other
-EXAMPLE_CSS = """<style>
-.promise{margin-block-start:8px!important}
-.st-key-pane-example{padding:14px 20px!important}
-.st-key-pane-example .stHtml>div+div{margin-block-start:10px}
-.st-key-pane-example .stHtml>div:last-child{border-block-start:1px solid var(--line);margin-block-start:4px;padding-block-start:10px}
-.st-key-pane-example .heard{line-height:1.6}
-.st-key-pane-example .got{margin-block-start:0}
-.st-key-pane-example .got>div{padding-block:6px}
-.st-key-pane-example .got strong{line-height:1.3}
-.st-key-pane-example .sig-top{gap:14px}
-.st-key-pane-example .sig-line{margin-block-start:4px}
-@media (prefers-reduced-motion:no-preference){
-  .st-key-pane-example .stHtml>div{animation:enter .24s cubic-bezier(.22,1,.36,1) backwards}
-  .st-key-pane-example .stHtml>div:nth-child(2){animation-delay:.2s}
-  .st-key-pane-example .stHtml>div:nth-child(3){animation-delay:.4s}}
-</style>"""
 
 
 def name_of(book: Book, what: str) -> str:
@@ -92,22 +73,6 @@ def next_part(talk: home.HomeTalk, skipped: set[str]) -> str:
     return ""
 
 
-def example() -> str:
-    """One made-up sentence, what the book writes, and what it notices. No Sarvam call."""
-    rows = [{"merchant": m, "category": c, "amount": a} for m, c, a in EXAMPLE]
-    wrote = [(config.ICONS[r["category"]], r["merchant"], r["category"], r["amount"]) for r in rows]
-    extra = signals.signal("extra", "", 450, "more on food delivery",
-                           "₹1,350 this week. A usual week is ₹900.", word="It notices extra spending")
-    return (f"<div><small>For example, you say</small>{signals.heard(SENTENCE, rows)}</div>"
-            f"<div><small>It writes</small>{signals.got(wrote)}</div><div>{extra}</div>")
-
-
-VALUE = (("📝", "Plan", "Income, budgets, bills and your goal"),
-         ("🎙️", "Talk", "Say or type spends in Hindi, Tamil or English, or add a bill or UPI screenshot"),
-         ("📊", "Track", "Cash flow, and budget against actual spending"),
-         ("🌱", "Improve", "A Sunday review in your language, one step to take, and deals to check"))
-
-
 LANDING_CSS = """<style>
 .hero{font-size:2.4rem!important;line-height:1.12!important;margin:16px 0 8px!important}
 .gain{padding:14px 0;border-block-start:1px solid var(--line)}
@@ -124,14 +89,16 @@ def start(book: Book) -> None:
     """The first screen: what the family gets, and two ways in."""
     st.html(LANDING_CSS)
     st.html(f'<h2 class="hero">Your income, with a khazanchi {parts.COIN} watching over it.</h2>'
-            "<p>Money companion for individuals and families. Just say what you spent in Hindi, Tamil or English. More regional languages coming soon.</p>")
-    st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
+            "<p>Money companion for individuals and families. Just say what you spent in Tamil, Hindi, Kannada or English.</p>")
     if st.button("Try the demo", type="primary", width="stretch"):
         state.view = DEMO
         st.rerun()
+    if st.button("Watch how it works", width="stretch", key="ai-guide", icon=":material/auto_awesome:"):
+        guide.show(inside=False)
     if st.button("Start our book", type="tertiary", width="stretch"):
         state[name_of(book, "started")] = True
         st.rerun()
+    st.html("".join(f'<div class="gain"><b>{a}</b>{b}</div>' for a, b in GAINS))
     st.caption("Made in India 🇮🇳 · Powered by Sarvam AI")
 
 
@@ -291,7 +258,7 @@ def save(book: Book, talk: home.HomeTalk) -> None:
     clear(book)
     hello = f"Welcome, {plain(changes['space'])}." if talk.members else "Your book is ready."
     state.flash = f"{hello} Now say your first expense."
-    go("Plan")
+    go("Log")
 
 
 def clear(book: Book) -> None:

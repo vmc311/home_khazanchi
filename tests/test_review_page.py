@@ -202,7 +202,6 @@ def test_the_details_follow_the_voice(app):  # noqa: F811
     in_order(text, "Your step worked", "Where the extra is", "Food delivery", "Quick commerce", "Cabs",
              "your range", "Week by week", "All spending", "How the app works this out", "What the voice says")
     assert "₹1,490" in text and "₹735" in text and "₹755" in text
-    assert "Everything else" in text and "₹490" in text
 
 
 def test_few_words_before_a_tap(app):  # noqa: F811

@@ -221,8 +221,7 @@ def test_demo_deals(app):  # noqa: F811
     text = words(app)
     if not deals.stale(date.today()):
         assert "1,639" in text and "It does not pay for you now" in text
-        press(app, "Prepare it")
-        press(app, "I did it")
+        next(b for b in app.button if b.key == "did-jio-year").click().run()
         assert "1,639" not in words(app)
         press(app, "Show it again")
         assert "1,639" in words(app)

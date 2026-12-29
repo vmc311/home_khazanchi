@@ -4,7 +4,7 @@ from datetime import timedelta
 import streamlit as st
 
 from core import advisor, db, deals, ledger, sarvam, lang
-from ui import parts
+from ui import parts, voice
 from ui.common import Book, go, plain, sarvam_call
 
 state = st.session_state
@@ -69,7 +69,7 @@ def screen(book: Book) -> None:
                 sound = sarvam_call(sarvam.speak, advisor.fill(script, found.facts, voice=True),
                                     book=book)
                 if sound:
-                    st.audio(sound, format="audio/mp3", autoplay=True)
+                    voice.say(sound, "word_ask")
         else:
             voice_button(f"Hear it in {lang.name()}",
                          advisor.FIXED["need" if found.kind == "need" else "none"][1],

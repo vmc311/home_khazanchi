@@ -408,3 +408,21 @@ def test_meter_counts_the_cost(monkeypatch):
     sarvam.parse_expenses("x", TODAY)
     sarvam.METER.reset(mark)
     assert lines[0]["call"] == "read" and abs(lines[0]["rupees"] - 0.02) < 1e-9
+
+
+def test_an_amount_with_an_empty_list_is_asked_once_more(monkeypatch):
+    import json
+    row = {"amount": 60, "category": "Groceries", "merchant": "", "spent_on": "2025-12-28"}
+    replies = [{"intent": "log", "item": "", "expenses": []}, {"intent": "log", "item": "", "expenses": [row]}]
+    monkeypatch.setattr(sarvam, "_chat", lambda *a: (json.dumps(replies.pop(0)), "stop"))
+    got = sarvam.parse_expenses("haalu 60", date(2026, 12, 29))
+    assert [(r["amount"], r["spent_on"]) for r in got.rows] == [(60, "2026-12-28")] and not replies
+
+
+@pytest.mark.parametrize("text, code", [
+    ("Swiggy li eshtu?", "kn"), ("ಹಾಲು 60", "kn"), ("Swiggy la evvalavu?", "ta"), ("aaj doodh 60", "hi")])
+def test_the_language_is_found_from_the_words(text, code, monkeypatch):
+    from core import lang
+    monkeypatch.setattr(lang.st, "session_state", {})
+    lang.typed(text)
+    assert lang.current() == code

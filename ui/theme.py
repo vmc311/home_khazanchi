@@ -2,22 +2,23 @@
 import streamlit as st
 
 from ui import draw_deals, draw_review, draw_savings, parts, signals
+from ui.voice import MASK
 
 LIGHT = ("--top:#F1F1F2;--deep:#E3E3E5;--notch:#E9E9EA;--pane:#FCFCFC;--glass:rgba(252,252,252,.55);"
          "--solid:#FFFFFF;--ink:#232325;--muted:#5C5C61;--faint:#7C7C82;--line:rgba(35,35,37,.12);"
          "--off:#D3D3D6;--rim:rgba(255,255,255,.95);--shade:rgba(35,35,37,.10);--link:#232325;"
          "--button:#2B2B2D;--on-button:#FFFFFF;--good:#00B040;--goodtext:#096B32;"
-         "--calfoot:#E6E7EC;--caledge:#C9CAD1")
+         "--calfoot:#E6E7EC;--caledge:#C9CAD1;--gold:#A66A00;--on-gold:#F7BD31")
 DARK = ("--top:#202022;--deep:#131314;--notch:#19191B;--pane:#2A2A2D;--glass:rgba(50,50,54,.55);"
         "--solid:#232326;--ink:#F4F4F5;--muted:#B4B4B9;--faint:#8E8E94;--line:rgba(244,244,245,.15);"
         "--off:#47474B;--rim:rgba(255,255,255,.14);--shade:rgba(0,0,0,.35);--link:#F4F4F5;"
         "--button:#F4F4F5;--on-button:#1B1B1D;--good:#2FD267;--goodtext:#5BE08A;"
-        "--calfoot:#232326;--caledge:#161618")
+        "--calfoot:#232326;--caledge:#161618;--gold:#F7BD31;--on-gold:#A66A00")
 
 CSS = """
 .stApp{background:linear-gradient(180deg,var(--top),var(--deep)) fixed;color:var(--ink)}
 .stApp header{background:none}
-.stMainBlockContainer{max-inline-size:38rem;padding:1.5rem 20px calc(136px + env(safe-area-inset-bottom))}
+.stMainBlockContainer{max-inline-size:38rem;padding:calc(1.5rem + var(--drop,0px)) 20px calc(136px + var(--lift,0px) + env(safe-area-inset-bottom))}
 h1{font-size:1.75rem!important;font-weight:750!important;letter-spacing:-.02em;padding:0!important}
 h2,h3,h4{font-size:1.5rem!important;font-weight:650!important;letter-spacing:-.01em;padding:0!important}
 [data-testid=stCaptionContainer],[data-testid=stCaptionContainer] p,small{font-size:.9375rem!important;color:var(--muted)!important;opacity:1!important}
@@ -49,19 +50,36 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 [data-testid=stAudioInputActionButton] svg{inline-size:26px!important;block-size:26px!important}
 [data-testid=stAudioInput]:has([aria-label="Stop recording"])::after{content:"Listening. Tap the coin when you finish.";
   display:block;margin-block-start:10px;font-weight:650;color:var(--ink)}
+/* listening: rings leave the coin */
+[data-testid=stAudioInputActionButton][aria-label="Stop recording"]{position:relative;overflow:visible!important}
+[data-testid=stAudioInputActionButton][aria-label="Stop recording"]::before,
+[data-testid=stAudioInputActionButton][aria-label="Stop recording"]::after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:3px solid #F7BD31;pointer-events:none;animation:hear 1.8s ease-out infinite}
+[data-testid=stAudioInputActionButton][aria-label="Stop recording"]::after{animation-delay:.9s}
+@keyframes hear{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+/* thinking: the spark breathes and light runs over the words */
+[data-testid=stSpinner]>div{display:flex;align-items:center;gap:12px}
+[data-testid=stSpinner] span:has(>[data-testid=stSpinnerIcon]){display:none!important}
+[data-testid=stSpinner]>div::before{content:"";flex:none;inline-size:24px;block-size:24px;background:#E0A11C;
+  -webkit-mask:MASK center/contain no-repeat;mask:MASK center/contain no-repeat;animation:think 1.6s ease-in-out infinite}
+[data-testid=stSpinner] p{font-weight:600;color:transparent!important;background:linear-gradient(100deg,var(--muted) 40%,var(--gold) 50%,var(--muted) 60%) 0/250% 100%;
+  -webkit-background-clip:text;background-clip:text;animation:shine 1.8s linear infinite}
+@keyframes think{0%,100%{transform:scale(.7) rotate(0)}50%{transform:scale(1.1) rotate(90deg)}}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+/* the spark on a button or a box where Sarvam does the work */
+[class*="st-key-ai-"] :is(button [data-testid=stIconMaterial],summary [data-testid=stExpanderIcon]){color:var(--gold)!important}
+[class*="st-key-ai-"] button[kind=primary] [data-testid=stIconMaterial]{color:var(--on-gold)!important}
+.st-key-line-top .by{margin-block-start:2px}
+.st-key-line-top [data-testid=stColumn] [data-testid=stVerticalBlock]{gap:2px}
 .st-key-pane-ticket{overflow:clip}
 :focus-visible{outline:3px solid var(--link)!important;outline-offset:2px}
 
 /* tab bar: glass, always in reach of the thumb */
 .st-key-page{position:fixed!important;z-index:99;inset-inline:0;margin-inline:auto;
-  inset-block-end:calc(14px + env(safe-area-inset-bottom));inline-size:min(100vw - 24px,32rem)!important;max-inline-size:none!important}
+  inset-block-end:calc(14px + var(--lift,0px) + env(safe-area-inset-bottom));inline-size:min(100vw - 24px,32rem)!important;max-inline-size:none!important}
 /* the page fades out behind the bar, so no half line shows above or below it */
 .st-key-page::before{content:"";position:fixed;z-index:-1;inset-inline:0;inset-block-end:0;pointer-events:none;
-  block-size:calc(116px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--deep) 42%)}
-/* on a phone the host draws its badges over the bottom corners: keep the bar above them */
-@media (max-width:640px){.st-key-page{inset-block-end:calc(60px + env(safe-area-inset-bottom))}
-  .st-key-page::before{block-size:calc(164px + env(safe-area-inset-bottom))!important}
-  .stMainBlockContainer{padding-block-end:calc(184px + env(safe-area-inset-bottom))!important}}
+  block-size:calc(116px + var(--lift,0px) + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--deep) 42%)}
 .st-key-page>div,.st-key-page .stButtonGroup{inline-size:100%!important}
 .st-key-page [data-testid=stWidgetLabel]{display:none}
 .st-key-page [role=radiogroup],.st-key-page [data-testid=stButtonGroup]>div{
@@ -84,12 +102,12 @@ button[kind=secondary],button[kind=secondaryFormSubmit],.stDownloadButton button
 @media (max-width:360px){.st-key-page{inline-size:calc(100vw - 8px)!important}
   .st-key-page button p{letter-spacing:-.03em}}
 /* the family's own page: one round button at the top */
-.st-key-line-top [data-testid=stColumn]:last-child{flex:0 0 48px!important;min-inline-size:48px!important}
+.st-key-line-top [data-testid=stColumn]:not(:first-child){flex:0 0 48px!important;min-inline-size:48px!important}
 .st-key-line-top .stHeading [data-testid=stMarkdownContainer]{margin:0}  /* else the name sits below the middle */
-.st-key-profile button{inline-size:48px;min-inline-size:48px;block-size:48px;padding:0!important;border-radius:50%!important}
-.st-key-profile button p{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
-.st-key-profile button span{gap:0}
-.st-key-profile button span:has(>[data-testid=stIconMaterial]),.st-key-profile button [data-testid=stIconMaterial]{
+:is(.st-key-profile,.st-key-help) button{inline-size:48px;min-inline-size:48px;block-size:48px;padding:0!important;border-radius:50%!important}
+:is(.st-key-profile,.st-key-help) button p{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+:is(.st-key-profile,.st-key-help) button span{gap:0}
+:is(.st-key-profile,.st-key-help) button span:has(>[data-testid=stIconMaterial]),:is(.st-key-profile,.st-key-help) button [data-testid=stIconMaterial]{
   font-size:1.75rem;line-height:1;inline-size:1.75rem;block-size:1.75rem;flex:none;margin:0}
 .st-key-line-demo{flex-wrap:nowrap!important;justify-content:space-between}
 .st-key-line-demo .stElementContainer:first-child{flex:1 1 0;min-inline-size:0}
@@ -147,7 +165,8 @@ button:active:not(:disabled){transform:scale(.97)}
 [class*="st-key-line"] [data-testid=stColumn]{min-inline-size:0}
 .pair{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .pair b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:650}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
+  [data-testid=stSpinner] p{color:var(--muted)!important;background:none}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   [data-testid=stForm],[data-testid=stExpander] details,[class*="st-key-pane"],
   .st-key-page [role=radiogroup]{background:var(--solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
@@ -161,7 +180,11 @@ def scroll_up(page: str) -> None:
             unsafe_allow_javascript=True)
 
 
+# On a phone, Streamlit's host draws its badges over the corners of the page
+BADGES = """@media (max-width:40em){:root{--lift:46px;--drop:34px}}"""
+
+
 def apply() -> None:
     dark = st.context.theme.type == "dark"
-    st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{CSS}{parts.CSS}"
+    st.html(f"<style>:root{{{DARK if dark else LIGHT}}}{CSS.replace("MASK", MASK)}{"" if st.context.is_embedded else BADGES}{parts.CSS}"
             f"{draw_review.CSS}{draw_savings.CSS}{draw_deals.CSS}{signals.CSS}</style>")

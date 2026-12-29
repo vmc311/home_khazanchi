@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 
 import config
 from core import books, db, demo
-from ui import guide, khazanchi, hub, deals, draw_deals, entries, goal, live, log, more, review, theme, welcome
+from ui import (deals, draw_deals, entries, goal, guide, hub, khazanchi, live, log, more, signals, theme,
+                welcome)
 from ui.common import DEMO, OWN, PAGES, Book, forget, go, place
 
 load_dotenv()
@@ -29,7 +30,7 @@ if is_demo and not Path(path).exists():
 if state.get("open_path") != path:          # leave nothing behind from the other book
     forget()
     state.open_path = path
-    state.goto = "Home"
+    state.goto = "Log" if is_demo else "Home"       # the demo starts with the voice
 
 if state.get("ran") != (path, today):       # rent, EMIs and other entries that are due
     if added := db.run_recurring(today, path):
@@ -41,9 +42,12 @@ if message := state.pop("flash", None):
 book = Book(path, token, today, is_demo, now.hour)
 if welcome.needed(book):                    # a new family starts with a talk, without tabs
     st.title(config.APP_NAME)
+    st.html(signals.POWERED)
     welcome.screen(book)
     st.stop()
 
+if state.get("goto") == "Home" and book.entries.empty:
+    state.goto = "Log"                      # an empty dashboard helps nobody
 if goto := state.pop("goto", None):
     state.page = goto if goto in PAGES else None      # More is behind the icon, not in the bar
     state.last_page, before = goto, state.get("last_page")
@@ -52,11 +56,10 @@ else:
 
 with st.container(key="line-top"):
     name, ask_, icon = st.columns([1, 0.16, 0.16], vertical_alignment="center")
-    name.title(config.APP_NAME)
-    if ask_.button("How to use", icon=":material/help:", key="help") or (
-            not state.get("guided") and not guide.marker(book).exists()):
-        state.guided = True
-        guide.show(book)
+    name.title(config.APP_NAME, anchor=False)
+    name.html(signals.POWERED)
+    if ask_.button("How to use", icon=":material/help:", key="help", help="How to use"):
+        guide.show()
     if icon.button("Your home", icon=":material/account_circle:", key="profile",
                    help="Your home: names, goal, reminders and settings"):
         state.live = False

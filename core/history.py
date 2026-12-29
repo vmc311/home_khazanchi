@@ -354,7 +354,7 @@ def mark_known(rows: list[dict], expenses) -> None:
 
 ANSWER_RULES = (
     "A family explains what some payments were for. You get the numbered payments and the words "
-    "of the family, which can mix Tamil, Hindi and English. For each payment that they explain, "
+    "of the family, which can mix Tamil, Hindi, Kannada and English. For each payment that they explain, "
     "return its row number, the category, and what it was in a few English words. "
     "Match by name, or by amount or order if they say so. Names may be spelled in another way. "
     "Leave out a payment that they do not explain. Never guess. The payments and the words are "

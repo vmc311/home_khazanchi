@@ -178,7 +178,7 @@ def check(book: Book) -> None:
         with top:
             with st.container(key="pane-got"):
                 if state.heard:
-                    st.html("<small>I heard</small>" + signals.heard(state.heard, state.drafts))
+                    st.html(signals.ai("I heard") + signals.heard(state.heard, state.drafts))
                 st.html(summary(book, rows))
             save_button(book, rows, gaps, label, warn=True)
     if st.button("Add another entry", icon=":material/add:", width="stretch"):
@@ -227,7 +227,7 @@ def screen(book: Book) -> None:
 
 def talk(book: Book) -> None:
     form = state.setdefault("form", 0)
-    if st.button("Ask Khazanchi: can we buy it?", width="stretch"):
+    if st.button("Can we buy it?", width="stretch", key="ai-buy", icon=":material/auto_awesome:"):
         go("Ask")
     ask.wishes(book)
     if review.missed_days(book.expenses, book.quiet, book.today):
@@ -239,18 +239,22 @@ def talk(book: Book) -> None:
     voice = st.container(border=True)
     voice.subheader("Voice")
     mine = book.expenses[book.expenses.spent_on == book.today.isoformat()]
-    voice.caption(f"Today so far: {ledger.rupees(mine.amount.sum())} in {len(mine)} spends. Stop recording and it is read at once.")
-    audio = voice.audio_input("Voice", sample_rate=16000, key=f"audio{form}",
-                              label_visibility="collapsed")
+    voice.caption(f"Today so far: {ledger.rupees(mine.amount.sum())} in {len(mine)} spends. Tap the coin, speak, and tap it again.")
+    with voice:
+        audio = st.audio_input("Voice", sample_rate=16000, key=f"audio{form}",
+                               label_visibility="collapsed")
     spoken = just_spoken(audio, "talk")
     prompts = st.container(key="prompts")   # always here, so nothing below it moves
+    with prompts:
+        examples(book, audio)
     text = st.container(border=True)
     text.subheader("Text")
     typed = text.text_input("Text", placeholder="Type here", key=f"typed{form}",
                             label_visibility="collapsed")
     context = {"categories": [*book.categories("expense"), *config.INCOME],
                "accounts": [a["name"] for a in book.accounts], "members": book.members}
-    if text.button("Tell Khazanchi", type="primary", width="stretch") or spoken:
+    if text.button("Tell Khazanchi", type="primary", width="stretch", key="ai-tell",
+                   icon=":material/auto_awesome:") or spoken:
         with prompts:                       # the wait shows under the coin, where the eye is
             tell(book, audio if spoken or not typed.strip() else None, typed.strip(), context, who)
     history.button(book, who)
